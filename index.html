@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1147">
+<meta name="robots" content="noindex, nofollow">
+<title>Eddie's Science Quest</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg1: #1a1147; --bg2: #3a1d7a; --card: #ffffff; --ink: #1f2230; --muted: #6b7180;
+    --brand: #6c5ce7; --brand2: #8b7bff; --good: #22c55e; --bad: #ef4444;
+    --gold: #fbbf24; --flame: #fb923c; --line: #e8e8f0;
+  }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #4a2a9e 0%, var(--bg1) 55%, #120c33 100%);
+    color: var(--ink); min-height: 100%;
+    display: flex; justify-content: center;
+    padding: 18px 14px calc(28px + env(safe-area-inset-bottom));
+  }
+  .app { width: 100%; max-width: 520px; }
+  .hidden { display: none !important; }
+
+  /* ---- shared ---- */
+  .card { background: var(--card); border-radius: 22px; padding: 22px; box-shadow: 0 18px 40px rgba(0,0,0,.30); }
+  .btn {
+    display: block; width: 100%; border: none; border-radius: 16px; padding: 17px 18px;
+    font-size: 17px; font-weight: 800; cursor: pointer; color: #fff;
+    background: linear-gradient(180deg, var(--brand2), var(--brand));
+    box-shadow: 0 6px 0 #4b3bb0, 0 10px 18px rgba(76,59,176,.35);
+    transition: transform .06s ease, box-shadow .06s ease; letter-spacing: .2px;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #4b3bb0, 0 4px 10px rgba(76,59,176,.30); }
+  .btn.ghost { background: #f1f1fb; color: var(--brand); box-shadow: 0 6px 0 #d9d9ef; }
+  .btn.ghost:active { box-shadow: 0 2px 0 #d9d9ef; }
+  .btn.time { background: linear-gradient(180deg, #ffb84d, #fb923c); box-shadow: 0 6px 0 #c96a16, 0 10px 18px rgba(201,106,22,.35); }
+  .btn.time:active { box-shadow: 0 2px 0 #c96a16; }
+
+  .mutebtn { position: fixed; top: 12px; right: 12px; z-index: 6; width: 40px; height: 40px;
+    border-radius: 12px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.14);
+    color: #fff; font-size: 18px; cursor: pointer; }
+
+  /* ---- header ---- */
+  .hero { text-align: center; color: #fff; margin: 4px 0 16px; }
+  .hero h1 { font-size: 23px; margin-top: 6px; font-weight: 900; letter-spacing: .3px; }
+  .hero p { color: #c9c2f2; font-size: 13.5px; margin-top: 4px; }
+
+  .statbar { display: flex; gap: 10px; margin-bottom: 16px; }
+  .chip { flex: 1; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 16px; padding: 11px 8px; text-align: center; color: #fff; }
+  .chip .big { font-size: 20px; font-weight: 900; }
+  .chip .lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: .6px; color: #cfc8f5; margin-top: 2px; }
+
+  .xpwrap { margin-bottom: 18px; }
+  .xpwrap .row { display: flex; justify-content: space-between; color: #ded8f7; font-size: 12px; margin-bottom: 6px; font-weight: 700; }
+  .bar { height: 12px; background: rgba(255,255,255,.14); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #fb923c); border-radius: 99px; transition: width .5s cubic-bezier(.2,.8,.2,1); }
+
+  .section-title { color: #fff; font-weight: 800; font-size: 14px; margin: 4px 4px 10px; opacity: .85; }
+
+  .topic { display: flex; align-items: center; gap: 14px; background: var(--card);
+    border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; cursor: pointer;
+    box-shadow: 0 10px 22px rgba(0,0,0,.18); transition: transform .08s ease; }
+  .topic:active { transform: scale(.98); }
+  .topic .ico { font-size: 30px; width: 46px; height: 46px; display: grid; place-items: center; background: #f2f0ff; border-radius: 14px; flex: none; }
+  .topic .mid { flex: 1; min-width: 0; }
+  .topic .mid h3 { font-size: 15.5px; font-weight: 800; }
+  .topic .mini { height: 8px; background: #eceaf6; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+  .topic .mini > i { display: block; height: 100%; background: linear-gradient(90deg, var(--brand2), var(--brand)); border-radius: 99px; transition: width .5s; }
+  .topic .cnt { font-size: 11.5px; color: var(--muted); margin-top: 6px; font-weight: 700; }
+  .topic .go { font-size: 22px; color: var(--brand); font-weight: 900; }
+
+  .reset { display: block; width: 100%; text-align: center; background: none; border: none; color: rgba(255,255,255,.5); font-size: 12px; margin-top: 16px; cursor: pointer; }
+
+  /* ---- quiz ---- */
+  .qhead { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .qhead .x { font-size: 26px; color: #fff; background: none; border: none; cursor: pointer; line-height: 1; opacity: .8; }
+  .qbar { flex: 1; height: 14px; background: rgba(255,255,255,.16); border-radius: 99px; overflow: hidden; }
+  .qbar > i { display: block; height: 100%; background: linear-gradient(90deg,#7ee787,#22c55e); border-radius: 99px; transition: width .25s linear; }
+  .qbar > i.timed { background: linear-gradient(90deg,#ffd23f,#fb923c); }
+  .hearts { color: #fff; font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
+  .streakpill { color: #fff; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .qtimer { color: #fff; font-weight: 900; font-size: 17px; min-width: 30px; text-align: center; }
+  .qtimer.low { color: #ffd23f; animation: tpulse .5s ease infinite; }
+  @keyframes tpulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+
+  .qmeta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .qtag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--brand); background: #f2f0ff; padding: 5px 10px; border-radius: 99px; }
+  .qnum { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .qtext { font-size: 21px; font-weight: 800; line-height: 1.3; margin: 6px 0 20px; }
+
+  .choice { width: 100%; text-align: left; background: #fff; border: 2px solid var(--line);
+    border-radius: 15px; padding: 15px 16px; font-size: 16px; font-weight: 600; color: var(--ink);
+    margin-bottom: 11px; cursor: pointer; transition: transform .06s, border-color .15s, background .15s;
+    display: flex; align-items: center; gap: 12px; }
+  .choice:active { transform: scale(.99); }
+  .choice .key { width: 26px; height: 26px; flex: none; border-radius: 8px; background: #f0f0f8; display: grid; place-items: center; font-weight: 900; font-size: 13px; color: var(--muted); }
+  .choice.correct { border-color: var(--good); background: #eafff1; }
+  .choice.correct .key { background: var(--good); color: #fff; }
+  .choice.wrong { border-color: var(--bad); background: #fff0f0; }
+  .choice.wrong .key { background: var(--bad); color: #fff; }
+  .choice.dim { opacity: .5; }
+  .choice[disabled] { cursor: default; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+
+  .feedback { margin-top: 6px; border-radius: 16px; padding: 16px; display: none; animation: pop .25s ease; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #eafff1; border: 1.5px solid #b7f0c9; }
+  .feedback.no { background: #fff0f0; border: 1.5px solid #ffc9c9; }
+  .feedback .verdict { font-weight: 900; font-size: 16px; margin-bottom: 5px; }
+  .feedback.ok .verdict { color: #15803d; }
+  .feedback.no .verdict { color: #b91c1c; }
+  .feedback .why { font-size: 14.5px; line-height: 1.45; color: #374151; }
+  @keyframes pop { from { transform: scale(.96); opacity: .4 } to { transform: scale(1); opacity: 1 } }
+
+  .floatxp { position: fixed; left: 50%; top: 38%; transform: translateX(-50%); font-size: 30px; font-weight: 900; color: var(--gold); text-shadow: 0 2px 8px rgba(0,0,0,.4); pointer-events: none; opacity: 0; z-index: 5; }
+  .floatxp.run { animation: floatup 1s ease forwards; }
+  @keyframes floatup { 0%{opacity:0; transform:translate(-50%,10px) scale(.8)} 25%{opacity:1} 100%{opacity:0; transform:translate(-50%,-70px) scale(1.1)} }
+
+  /* ---- results ---- */
+  .results { text-align: center; }
+  .results h2 { font-size: 25px; margin: 6px 0 4px; }
+  .results .sub { color: var(--muted); font-size: 14.5px; margin-bottom: 18px; }
+  .scoregrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .scoregrid .box { background: #f6f6fc; border-radius: 16px; padding: 14px 8px; }
+  .scoregrid .box .n { font-size: 23px; font-weight: 900; color: var(--brand); }
+  .scoregrid .box .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 3px; }
+  .levelup { background: linear-gradient(180deg,#fff7e0,#ffeec0); border: 1.5px solid #ffe09a; border-radius: 16px; padding: 12px; font-weight: 800; color: #92660a; margin-bottom: 18px; }
+  .spacer { height: 12px; }
+  .confetti { position: fixed; top: -20px; font-size: 20px; pointer-events: none; animation: fall linear forwards; z-index: 4; }
+  @keyframes fall { to { transform: translateY(105vh) rotate(420deg); opacity: .9; } }
+
+  /* ---- Mong Mongy ---- */
+  .mongy { display: flex; align-items: flex-end; justify-content: center; gap: 8px; cursor: pointer; }
+  .mongy .dog { flex: none; }
+  .mongy .dog svg { display: block; width: 100%; height: auto; }
+  .mongy .bubble { position: relative; background: #fff; color: #1f2230; font-weight: 700; font-size: 13.5px;
+    border-radius: 14px; padding: 9px 12px; max-width: 190px; box-shadow: 0 6px 16px rgba(0,0,0,.18); margin-bottom: 14px; }
+  .mongy .bubble:empty { display: none; }
+  .mongy .bubble::after { content: ""; position: absolute; bottom: 12px; left: -7px; border: 7px solid transparent; border-right-color: #fff; }
+  #mongy-home .dog { width: 104px; } #mongy-home { margin: 2px 0 8px; }
+  #mongy-quiz { justify-content: flex-start; margin-top: 14px; } #mongy-quiz .dog { width: 64px; }
+  #mongy-quiz .bubble { margin-bottom: 10px; }
+  #mongy-results .dog { width: 118px; } #mongy-results { margin-bottom: 4px; }
+
+  .mongy .m-tongue { display: none; }
+  .mongy.is-happy .m-tongue, .mongy.is-excited .m-tongue { display: inline; }
+  .mongy .m-mouth-sad { display: none; }
+  .mongy.is-sad .m-mouth-happy { display: none; }
+  .mongy.is-sad .m-mouth-sad { display: inline; }
+  .mongy.is-sad .m-tongue { display: none; }
+  .mongy .m-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: wag .9s ease-in-out infinite; }
+  .mongy.is-excited .m-tail { animation-duration: .28s; }
+  .mongy.is-sad .m-tail { animation-duration: 1.9s; }
+  @keyframes wag { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(16deg)} }
+  .mongy .dog { transition: transform .2s; }
+  .mongy.is-sad .dog { transform: translateY(5px); }
+  .mongy.react .dog { animation: dogbounce .55s ease; }
+  @keyframes dogbounce { 0%,100%{transform:translateY(0)} 30%{transform:translateY(-12px)} 55%{transform:translateY(0)} 75%{transform:translateY(-5px)} }
+</style>
+</head>
+<body>
+<button id="mutebtn" class="mutebtn" onclick="toggleMute()">🔊</button>
+<div class="app">
+
+  <!-- ============ HOME ============ -->
+  <div id="home">
+    <div class="hero">
+      <div class="mongy" id="mongy-home" onclick="mongyTap('mongy-home')"><div class="dog"></div><div class="bubble"></div></div>
+      <h1>Eddie's Science Quest</h1>
+      <p>Year 7 — Forces, Atoms &amp; Chemical Reactions</p>
+    </div>
+
+    <div class="statbar">
+      <div class="chip"><div class="big" id="h-level">1</div><div class="lbl">Level</div></div>
+      <div class="chip"><div class="big" id="h-xp">0</div><div class="lbl">Total XP</div></div>
+      <div class="chip"><div class="big" id="h-best">0🔥</div><div class="lbl">Best streak</div></div>
+    </div>
+
+    <div class="xpwrap">
+      <div class="row"><span>Level <b id="h-level2">1</b></span><span id="h-xpnext">0 / 100 XP</span></div>
+      <div class="bar"><i id="h-xpbar" style="width:0%"></i></div>
+    </div>
+
+    <button class="btn" style="margin-bottom:12px" onclick="startRound(null,false)">▶︎  Start mixed quiz</button>
+    <button class="btn time" style="margin-bottom:20px" onclick="startRound(null,true)">⏱  Beat the clock — 60s</button>
+
+    <div class="section-title">Practise a topic</div>
+    <div id="topic-list"></div>
+
+    <button class="reset" onclick="resetProgress()">Reset progress</button>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <div id="quiz" class="hidden">
+    <div class="qhead">
+      <button class="x" onclick="goHome()">✕</button>
+      <div class="qbar"><i id="q-progress" style="width:0%"></i></div>
+      <div class="streakpill" id="q-streak">🔥0</div>
+      <div class="hearts" id="q-hearts"></div>
+      <div class="qtimer hidden" id="q-timer">60</div>
+    </div>
+    <div class="card">
+      <div class="qmeta">
+        <span class="qtag" id="q-tag">Topic</span>
+        <span class="qnum" id="q-num">1 / 10</span>
+      </div>
+      <div class="qtext" id="q-text">Question</div>
+      <div id="q-choices"></div>
+      <div class="feedback" id="q-feedback">
+        <div class="verdict" id="q-verdict"></div>
+        <div class="why" id="q-why"></div>
+      </div>
+      <button class="btn hidden" id="q-continue" style="margin-top:14px" onclick="nextQuestion()">Continue</button>
+    </div>
+    <div class="mongy" id="mongy-quiz" onclick="mongyTap('mongy-quiz')"><div class="dog"></div><div class="bubble"></div></div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <div id="results" class="hidden">
+    <div class="card results">
+      <div class="mongy" id="mongy-results" onclick="mongyTap('mongy-results')"><div class="dog"></div><div class="bubble"></div></div>
+      <h2 id="r-title">Round complete!</h2>
+      <div class="sub" id="r-sub">Nice work.</div>
+      <div id="r-levelup" class="levelup hidden"></div>
+      <div class="scoregrid">
+        <div class="box"><div class="n" id="r-n1">0</div><div class="l" id="r-l1">Correct</div></div>
+        <div class="box"><div class="n" id="r-n2">0</div><div class="l" id="r-l2">XP earned</div></div>
+        <div class="box"><div class="n" id="r-n3">0</div><div class="l" id="r-l3">Best streak</div></div>
+      </div>
+      <button class="btn" onclick="startRound(lastTopic, lastTimed)">Play again</button>
+      <div class="spacer"></div>
+      <button class="btn ghost" onclick="goHome()">Back home</button>
+    </div>
+  </div>
+
+  <div class="floatxp" id="floatxp"></div>
+</div>
+
+<script>
+/* ===========================================================
+   DATA — pulled from 6 real pages of Eddie's booklet.
+   c[0] is always the correct answer (choices get shuffled).
+   =========================================================== */
+const TOPICS = {
+  forces:    { name: "Forces & Motion",        icon: "🚀" },
+  atoms:     { name: "Atoms & Periodic Table", icon: "⚛️" },
+  reactions: { name: "Chemical Reactions",     icon: "🧪" },
+};
+const QUESTIONS = [
+  { t:"forces", q:"Newton's second law links force, mass and acceleration. What is the equation?",
+    c:["Force = mass × acceleration","Force = mass ÷ acceleration","Force = mass + acceleration","Force = speed × time"],
+    e:"F = m × a. A bigger force (or a smaller mass) gives more acceleration." },
+  { t:"forces", q:"What is the unit of force?",
+    c:["Newtons (N)","Kilograms (kg)","Metres per second (m/s)","Seconds (s)"],
+    e:"Force is measured in newtons (N), named after Isaac Newton." },
+  { t:"forces", q:"An object accelerates at 20 m/s². If the force on it doubles, what is the new acceleration?",
+    c:["40 m/s²","10 m/s²","20 m/s²","80 m/s²"],
+    e:"Force is directly proportional to acceleration — double one, double the other." },
+  { t:"forces", q:"Newton's first law: a still object (or one moving steadily) will…",
+    c:["stay that way unless a force acts on it","always slow down by itself","speed up on its own","change direction at random"],
+    e:"Things keep doing what they're doing until a force changes it. That's why a seatbelt matters." },
+  { t:"forces", q:"Hooke's law describes how the force on a spring is linked to its…",
+    c:["extension (how far it stretches)","colour","temperature","mass"],
+    e:"The more force you add, the more the spring stretches — that's Hooke's law." },
+  { t:"forces", q:"When you draw a results graph, what goes on the bottom (x-axis)?",
+    c:["The thing you changed (independent variable)","The thing you measured","Whatever you like","Always the time"],
+    e:"The variable you change goes on the bottom; the one you measure goes up the side." },
+  { t:"forces", q:"A scatter graph is used to plot what kind of data?",
+    c:["Continuous data (numbers)","Categoric data (names/groups)","Only whole numbers","Colours"],
+    e:"Scatter graphs plot continuous number data so you can spot a pattern between two things." },
+
+  { t:"atoms", q:"Which particle in an atom has a positive charge?",
+    c:["Proton","Electron","Neutron","Nucleus"],
+    e:"Protons are positive and sit in the nucleus. Tip: Proton = Positive." },
+  { t:"atoms", q:"Which particle has a negative charge and is found in shells around the outside?",
+    c:["Electron","Proton","Neutron","Nucleus"],
+    e:"Electrons are negative and move around the outside of the atom in shells." },
+  { t:"atoms", q:"What charge does a neutron have?",
+    c:["No charge (neutral)","Positive","Negative","It swaps between + and −"],
+    e:"Neutrons are neutral — the clue is in the name. They sit in the nucleus with the protons." },
+  { t:"atoms", q:"What is the name for the centre of an atom, where the protons and neutrons are?",
+    c:["The nucleus","The shell","The electron","The core ring"],
+    e:"The centre is the nucleus. 'Nucleus' literally means centre." },
+  { t:"atoms", q:"On the periodic table, what do we call the vertical columns?",
+    c:["Groups","Periods","Rows","Shells"],
+    e:"Columns going up and down are groups. Rows going across are periods." },
+  { t:"atoms", q:"On the periodic table, where are most of the metals found?",
+    c:["On the left and middle","On the right","Only along the top","Scattered at random"],
+    e:"Metals sit on the left and middle; the non-metals are over on the right." },
+  { t:"atoms", q:"Roughly how big is an atom?",
+    c:["Far too small to see, even with a normal microscope","About the size of a grain of sand","About the size of a full stop","Big enough to hold"],
+    e:"Atoms are the tiny building blocks of everything — far too small to see directly." },
+
+  { t:"reactions", q:"What is the name of the compound with the formula CO₂?",
+    c:["Carbon dioxide","Carbon monoxide","Carbonate","Carbon oxide"],
+    e:"CO₂ is carbon dioxide. 'Di' means two — two oxygen atoms." },
+  { t:"reactions", q:"What is the name of the compound NaCl?",
+    c:["Sodium chloride","Sodium chlorine","Salt acid","Sodium carbonate"],
+    e:"Metal first, then the non-metal ending in -ide: sodium chloride (it's table salt)." },
+  { t:"reactions", q:"A compound's name ends in '-ate' (like sulfate or carbonate). What extra element does that tell you it contains?",
+    c:["Oxygen","Hydrogen","Iron","Chlorine"],
+    e:"An -ate ending means oxygen is in there too. An -ide ending usually means just two elements." },
+  { t:"reactions", q:"Which of these is a sign that a chemical reaction has taken place?",
+    c:["A new substance forms (colour change, gas or heat)","The object changes shape","It simply gets wet","Nothing at all changes"],
+    e:"Reactions make new substances — look for a colour change, bubbles of gas, or heat/light." },
+  { t:"reactions", q:"Complete the word equation: sodium + chlorine → ?",
+    c:["sodium chloride","sodium chlorine","chlorine sodium","salt water"],
+    e:"sodium + chlorine → sodium chloride. Reactants on the left, the new product on the right." },
+  { t:"reactions", q:"In a reaction, what do we call the substances you start with?",
+    c:["Reactants","Products","Mixtures","Solutions"],
+    e:"You start with reactants and end with products. Reactants are the ones that react!" },
+  { t:"reactions", q:"Which is the correctly balanced symbol equation for sodium reacting with chlorine?",
+    c:["2Na + Cl₂ → 2NaCl","Na + Cl₂ → 2NaCl","2S + Cl₂ → 2SCl","S + Cl₂ → 2SCl"],
+    e:"2Na + Cl₂ → 2NaCl balances: 2 sodium and 2 chlorine on each side." },
+];
+
+/* Mong Mongy the dog, drawn once and reused. Parts use classes so several copies can coexist. */
+const MONGY_SVG = `
+<svg viewBox="0 0 140 140" xmlns="http://www.w3.org/2000/svg" aria-label="Mong Mongy">
+  <path class="m-tail" d="M104 96 q24 -4 26 -28 q4 14 -5 27 q-9 13 -23 13 z" fill="#b9743a"/>
+  <ellipse cx="70" cy="108" rx="40" ry="26" fill="#d99a5b"/>
+  <ellipse cx="70" cy="117" rx="23" ry="13" fill="#f2d9b8"/>
+  <ellipse cx="52" cy="129" rx="11" ry="7" fill="#f2d9b8"/>
+  <ellipse cx="88" cy="129" rx="11" ry="7" fill="#f2d9b8"/>
+  <ellipse cx="34" cy="62" rx="13" ry="24" fill="#b9743a" transform="rotate(18 34 62)"/>
+  <ellipse cx="106" cy="62" rx="13" ry="24" fill="#b9743a" transform="rotate(-18 106 62)"/>
+  <circle cx="70" cy="58" r="34" fill="#d99a5b"/>
+  <ellipse cx="56" cy="52" rx="16" ry="17" fill="#b9743a"/>
+  <path class="m-brow" d="M46 39 q8 -4 16 0" stroke="#7a4a22" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path class="m-brow" d="M78 39 q8 -4 16 0" stroke="#7a4a22" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <circle cx="56" cy="52" r="8" fill="#fff"/>
+  <circle cx="84" cy="52" r="8" fill="#fff"/>
+  <circle cx="57" cy="53" r="4.5" fill="#2b2117"/>
+  <circle cx="85" cy="53" r="4.5" fill="#2b2117"/>
+  <circle cx="55.4" cy="51.4" r="1.6" fill="#fff"/>
+  <circle cx="83.4" cy="51.4" r="1.6" fill="#fff"/>
+  <ellipse cx="70" cy="72" rx="18" ry="14" fill="#f2d9b8"/>
+  <ellipse cx="70" cy="64" rx="6.5" ry="4.5" fill="#2b2117"/>
+  <path class="m-mouth-happy" d="M70 68 v8 M70 76 q-9 8 -16 2 M70 76 q9 8 16 2" stroke="#2b2117" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path class="m-tongue" d="M63 80 q7 13 14 0 z" fill="#ff7a8a"/>
+  <path class="m-mouth-sad" d="M70 68 v7 M58 85 q12 -9 24 0" stroke="#2b2117" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M44 86 q26 16 52 0" stroke="#6c5ce7" stroke-width="6" fill="none"/>
+  <circle cx="70" cy="93" r="5" fill="#fbbf24" stroke="#caa01f" stroke-width="1.5"/>
+</svg>`;
+
+/* Mongy's lines */
+const LINES = {
+  greet:   ["Woof! Ready to revise, Eddie?","Mong Mongy's here to help!","Let's smash this quiz!","I believe in you — woof!"],
+  correct: ["Good human! Woof!","Yes! Treat for you!","Nailed it!","Clever clogs!","That's the one!"],
+  streak:  ["You're on fire! Woof woof!","Unstoppable!","What a streak!","Zoomies!!"],
+  wrong:   ["Close one — shake it off!","We learn together.","Still think you're pawsome.","Next one's yours!"],
+  great:   ["Top dog! So proud.","Belly rubs all round!","Best in show!"],
+  ok:      ["Good effort — let's go again!","Nearly there, keep digging!"],
+  low:     ["Every go helps it stick. Again?","Chin up — we'll get there!"],
+  bark:    ["Woof woof!","Arf! That tickles!","Bork!","Mong Mongy!"],
+};
+
+/* =================== STATE =================== */
+const SAVE_KEY = "eddieScienceQuest_v1";
+const TIMED_MS = 60000;
+let state = load();
+let round = null;
+let lastTopic = null, lastTimed = false;
+let muted = false;
+
+function load() {
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+  return { xp: 0, bestStreak: 0, progress: {}, muted: false };
+}
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function boxOf(i) { return (state.progress[i] && state.progress[i].box) || 0; }
+function isMastered(i) { return boxOf(i) >= 4; }
+function levelInfo() { return { level: Math.floor(state.xp / 100) + 1, into: state.xp % 100, need: 100 }; }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* =================== SOUND (synthesised, no files) =================== */
+let actx = null;
+function ensureAudio() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+  if (actx && actx.state === "suspended") actx.resume();
+}
+function blip(freq, dur, type, t0, vol) {
+  if (!actx || muted) return;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || "triangle"; o.frequency.value = freq;
+  const s = actx.currentTime + (t0 || 0);
+  g.gain.setValueAtTime(0.0001, s);
+  g.gain.linearRampToValueAtTime(vol || 0.2, s + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, s + (dur || 0.15));
+  o.connect(g); g.connect(actx.destination);
+  o.start(s); o.stop(s + (dur || 0.15) + 0.03);
+}
+function woof(t0, freq, vol) {
+  if (!actx || muted) return;
+  const s = actx.currentTime + (t0 || 0);
+  const n = Math.floor(actx.sampleRate * 0.12);
+  const buf = actx.createBuffer(1, n, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.5);
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const f = actx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 420; f.Q.value = 1.3;
+  const g = actx.createGain(); g.gain.value = vol || 0.3;
+  src.connect(f); f.connect(g); g.connect(actx.destination);
+  src.start(s); src.stop(s + 0.12);
+}
+const sfx = {
+  correct() { blip(660,0.12,"triangle",0,0.22); blip(880,0.16,"triangle",0.10,0.22); },
+  streak()  { blip(988,0.12,"triangle",0,0.2); blip(1319,0.18,"triangle",0.10,0.2); },
+  wrong()   { blip(300,0.16,"sawtooth",0,0.14); blip(196,0.22,"sawtooth",0.12,0.14); },
+  level()   { [523,659,784,1047].forEach((f,i)=>blip(f,0.16,"triangle",i*0.10,0.2)); },
+  win()     { [523,659,784].forEach((f,i)=>blip(f,0.14,"triangle",i*0.09,0.2)); blip(1047,0.4,"triangle",0.27,0.22); },
+  tick()    { blip(1000,0.05,"square",0,0.1); },
+  bark()    { woof(0,440,0.3); woof(0.15,300,0.26); },
+};
+function toggleMute() { muted = !muted; state.muted = muted; save(); updateMuteBtn(); if (!muted) { ensureAudio(); sfx.correct(); } }
+function updateMuteBtn() { document.getElementById("mutebtn").textContent = muted ? "🔇" : "🔊"; }
+
+/* =================== MONGY =================== */
+function injectMongy() { document.querySelectorAll(".mongy .dog").forEach(d => d.innerHTML = MONGY_SVG); }
+function setMongy(slot, mood, text) {
+  const el = document.getElementById(slot); if (!el) return;
+  el.className = "mongy is-" + mood;
+  void el.offsetWidth; el.classList.add("react");
+  setTimeout(() => el.classList.remove("react"), 600);
+  if (text != null) { const b = el.querySelector(".bubble"); if (b) b.textContent = text; }
+}
+function mongyTap(slot) { ensureAudio(); sfx.bark(); setMongy(slot, "excited", pick(LINES.bark)); }
+
+/* =================== HOME =================== */
+function renderHome() {
+  const li = levelInfo();
+  document.getElementById("h-level").textContent = li.level;
+  document.getElementById("h-level2").textContent = li.level;
+  document.getElementById("h-xp").textContent = state.xp;
+  document.getElementById("h-best").textContent = state.bestStreak + "🔥";
+  document.getElementById("h-xpnext").textContent = li.into + " / 100 XP";
+  document.getElementById("h-xpbar").style.width = li.into + "%";
+
+  const list = document.getElementById("topic-list");
+  list.innerHTML = "";
+  for (const key in TOPICS) {
+    const idxs = QUESTIONS.map((q, i) => q.t === key ? i : -1).filter(i => i >= 0);
+    const mastered = idxs.filter(isMastered).length;
+    const pct = Math.round(100 * mastered / idxs.length);
+    const row = document.createElement("div");
+    row.className = "topic";
+    row.onclick = () => startRound(key, false);
+    row.innerHTML =
+      '<div class="ico">' + TOPICS[key].icon + '</div>' +
+      '<div class="mid"><h3>' + TOPICS[key].name + '</h3>' +
+        '<div class="mini"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="cnt">' + mastered + ' / ' + idxs.length + ' mastered</div></div>' +
+      '<div class="go">›</div>';
+    list.appendChild(row);
+  }
+  setMongy("mongy-home", "happy", pick(LINES.greet));
+  showScreen("home");
+}
+
+/* =================== ROUND =================== */
+function buildPool(topicKey) {
+  let pool = QUESTIONS.map((q, i) => i);
+  if (topicKey) pool = pool.filter(i => QUESTIONS[i].t === topicKey);
+  return pool;
+}
+function startRound(topicKey, timed) {
+  ensureAudio();
+  lastTopic = topicKey; lastTimed = !!timed;
+  let pool = buildPool(topicKey);
+  round = { queue: [], pos: 0, correct: 0, streak: 0, bestStreak: 0, hearts: 3, xp: 0,
+            answered: 0, timed: !!timed, topic: topicKey, startLevel: levelInfo().level, locked: false, _lastSec: 99 };
+  if (timed) {
+    round.queue = shuffle(pool.slice());
+  } else {
+    pool.sort((a, b) => (boxOf(a) - boxOf(b)) || (Math.random() - 0.5));
+    round.queue = shuffle(pool.slice(0, Math.min(10, pool.length)));
+  }
+  showScreen("quiz");
+  setMongy("mongy-quiz", "happy", timed ? "Beat the clock — go go go!" : pick(LINES.greet));
+  renderQuestion();
+  if (timed) startTimer();
+}
+
+function renderQuestion() {
+  const i = round.queue[round.pos];
+  const q = QUESTIONS[i];
+  const hearts = document.getElementById("q-hearts");
+  const timer = document.getElementById("q-timer");
+  const prog = document.getElementById("q-progress");
+  document.getElementById("q-streak").textContent = "🔥" + round.streak;
+  if (round.timed) {
+    hearts.classList.add("hidden"); timer.classList.remove("hidden"); prog.classList.add("timed");
+    document.getElementById("q-num").textContent = "Score: " + round.correct;
+  } else {
+    hearts.classList.remove("hidden"); timer.classList.add("hidden"); prog.classList.remove("timed");
+    hearts.textContent = "❤️".repeat(round.hearts) + "🤍".repeat(3 - round.hearts);
+    prog.style.width = (100 * round.pos / round.queue.length) + "%";
+    document.getElementById("q-num").textContent = (round.pos + 1) + " / " + round.queue.length;
+  }
+  document.getElementById("q-tag").textContent = TOPICS[q.t].name;
+  document.getElementById("q-text").textContent = q.q;
+
+  const opts = q.c.map((text, idx) => ({ text, correct: idx === 0 }));
+  shuffle(opts);
+  const keys = ["A", "B", "C", "D"];
+  const box = document.getElementById("q-choices");
+  box.innerHTML = "";
+  opts.forEach((o, n) => {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = '<span class="key">' + keys[n] + '</span><span>' + o.text + '</span>';
+    b.onclick = () => answer(b, o.correct);
+    box.appendChild(b);
+  });
+  document.getElementById("q-feedback").className = "feedback";
+  document.getElementById("q-continue").classList.add("hidden");
+}
+
+function answer(btn, correct) {
+  if (round.locked) return;
+  round.locked = true;
+  const i = round.queue[round.pos];
+  const q = QUESTIONS[i];
+  const all = document.querySelectorAll("#q-choices .choice");
+  all.forEach(c => { c.disabled = true; c.classList.add("dim"); });
+  round.answered++;
+
+  if (correct) {
+    btn.classList.remove("dim"); btn.classList.add("correct");
+    round.correct++; round.streak++; round.bestStreak = Math.max(round.bestStreak, round.streak);
+    const gain = 10 + Math.min(round.streak - 1, 5) * 2;
+    round.xp += gain; bumpBox(i, +1); floatXP("+" + gain);
+    if (round.streak >= 3) { sfx.streak(); setMongy("mongy-quiz", "excited", pick(LINES.streak)); }
+    else { sfx.correct(); setMongy("mongy-quiz", "excited", pick(LINES.correct)); }
+  } else {
+    btn.classList.remove("dim"); btn.classList.add("wrong", "shake");
+    all.forEach(c => { if (c.textContent.includes(q.c[0])) { c.classList.remove("dim"); c.classList.add("correct"); } });
+    round.streak = 0;
+    if (!round.timed) round.hearts = Math.max(0, round.hearts - 1);
+    bumpBox(i, -1); sfx.wrong(); setMongy("mongy-quiz", "sad", pick(LINES.wrong));
+  }
+  document.getElementById("q-streak").textContent = "🔥" + round.streak;
+  if (round.timed) {
+    document.getElementById("q-num").textContent = "Score: " + round.correct;
+    round.advanceId = setTimeout(() => { if (round.timeLeft > 0) nextQuestion(); }, 760);
+  } else {
+    document.getElementById("q-hearts").textContent = "❤️".repeat(round.hearts) + "🤍".repeat(3 - round.hearts);
+    const fb = document.getElementById("q-feedback");
+    document.getElementById("q-verdict").textContent = correct ? pick(["Correct! ✅","Nailed it! ✅","Yes! ✅","Spot on! ✅"]) : "Not quite ❌";
+    document.getElementById("q-why").textContent = q.e;
+    fb.className = "feedback show " + (correct ? "ok" : "no");
+    const cont = document.getElementById("q-continue");
+    cont.textContent = (round.pos + 1 >= round.queue.length) ? "See results" : "Continue";
+    cont.classList.remove("hidden");
+  }
+}
+
+function bumpBox(i, dir) {
+  const cur = boxOf(i);
+  state.progress[i] = { box: dir > 0 ? Math.min(5, cur + 1) : Math.max(0, cur - 1) };
+}
+
+function nextQuestion() {
+  round.locked = false;
+  round.pos++;
+  if (round.pos >= round.queue.length) {
+    if (round.timed) { round.queue = shuffle(buildPool(round.topic)); round.pos = 0; }
+    else return finishRound();
+  }
+  renderQuestion();
+}
+
+/* =================== TIMER =================== */
+function startTimer() {
+  round.timeLeft = TIMED_MS;
+  updateTimer();
+  round.timerId = setInterval(() => {
+    round.timeLeft -= 100;
+    if (round.timeLeft <= 0) { round.timeLeft = 0; updateTimer(); finishRound(); return; }
+    updateTimer();
+  }, 100);
+}
+function updateTimer() {
+  const secs = Math.ceil(round.timeLeft / 1000);
+  const t = document.getElementById("q-timer");
+  t.textContent = secs;
+  t.classList.toggle("low", secs <= 10);
+  if (secs !== round._lastSec) { if (secs <= 5 && secs > 0) sfx.tick(); round._lastSec = secs; }
+  document.getElementById("q-progress").style.width = (100 * round.timeLeft / TIMED_MS) + "%";
+}
+function stopTimer() {
+  if (round && round.timerId) { clearInterval(round.timerId); round.timerId = null; }
+  if (round && round.advanceId) { clearTimeout(round.advanceId); round.advanceId = null; }
+}
+
+/* =================== RESULTS =================== */
+function finishRound() {
+  stopTimer();
+  state.xp += round.xp;
+  state.bestStreak = Math.max(state.bestStreak, round.bestStreak);
+  let bonus = 0, bonusNote = "";
+  if (round.timed) { bonus = round.correct; if (bonus) bonusNote = "  (+" + bonus + " speed bonus!)"; }
+  else if (round.hearts === 3) { bonus = 15; bonusNote = "  (+15 XP, all hearts kept!)"; }
+  if (bonus) { state.xp += bonus; round.xp += bonus; }
+  save();
+
+  const n1 = document.getElementById("r-n1"), n2 = document.getElementById("r-n2"), n3 = document.getElementById("r-n3");
+  const l1 = document.getElementById("r-l1"), l2 = document.getElementById("r-l2"), l3 = document.getElementById("r-l3");
+  let title, sub, mood, good;
+  if (round.timed) {
+    n1.textContent = round.answered; l1.textContent = "Answered";
+    n2.textContent = round.correct;  l2.textContent = "Correct";
+    n3.textContent = round.xp;        l3.textContent = "XP earned";
+    if (round.correct >= 12) { title = "Speed demon!"; mood = "excited"; good = true; }
+    else if (round.correct >= 7) { title = "Great pace!"; mood = "excited"; good = true; }
+    else if (round.correct >= 3) { title = "Nice run!"; mood = "happy"; good = false; }
+    else { title = "Keep going!"; mood = "sad"; good = false; }
+    sub = "You got " + round.correct + " right in 60 seconds." + bonusNote;
+  } else {
+    const total = round.queue.length;
+    const acc = Math.round(100 * round.correct / total);
+    n1.textContent = round.correct + "/" + total; l1.textContent = "Correct";
+    n2.textContent = round.xp;                     l2.textContent = "XP earned";
+    n3.textContent = round.bestStreak + "🔥";      l3.textContent = "Best streak";
+    if (acc === 100) { title = "Perfect round!"; sub = "Every single one right. Superb."; mood = "excited"; good = true; }
+    else if (acc >= 70) { title = "Great round!"; sub = "You're getting the hang of this."; mood = "excited"; good = true; }
+    else if (acc >= 40) { title = "Good effort!"; sub = "The ones you missed will come back round."; mood = "happy"; good = false; }
+    else { title = "Keep going!"; sub = "Every try helps it stick. Run it again."; mood = "sad"; good = false; }
+    sub += bonusNote;
+  }
+  document.getElementById("r-title").textContent = title;
+  document.getElementById("r-sub").textContent = sub;
+  setMongy("mongy-results", mood, good ? pick(LINES.great) : (mood === "sad" ? pick(LINES.low) : pick(LINES.ok)));
+
+  const lu = document.getElementById("r-levelup");
+  const newLevel = levelInfo().level;
+  const leveled = newLevel > round.startLevel;
+  if (leveled) { lu.classList.remove("hidden"); lu.textContent = "⭐ Level up! You reached Level " + newLevel; }
+  else lu.classList.add("hidden");
+
+  showScreen("results");
+  if (good) { sfx.win(); confettiBurst(); }
+  if (leveled) setTimeout(() => sfx.level(), good ? 500 : 0);
+}
+
+/* =================== NAV + FX =================== */
+function showScreen(name) {
+  if (name !== "quiz") stopTimer();
+  ["home", "quiz", "results"].forEach(s => document.getElementById(s).classList.toggle("hidden", s !== name));
+  window.scrollTo(0, 0);
+}
+function goHome() { stopTimer(); renderHome(); }
+function resetProgress() {
+  if (confirm("Reset all XP and progress for a fresh start?")) {
+    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted }; save(); renderHome();
+  }
+}
+function floatXP(txt) {
+  const el = document.getElementById("floatxp");
+  el.textContent = txt + " XP";
+  el.classList.remove("run"); void el.offsetWidth; el.classList.add("run");
+}
+function confettiBurst() {
+  const emojis = ["🎉","⭐","⚡","🧪","⚛️","✨","🦴"];
+  for (let k = 0; k < 26; k++) {
+    const c = document.createElement("div");
+    c.className = "confetti"; c.textContent = emojis[k % emojis.length];
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+    c.style.animationDelay = (Math.random() * 0.3) + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3300);
+  }
+}
+
+/* =================== GO =================== */
+muted = !!state.muted;
+injectMongy();
+updateMuteBtn();
+["pointerdown","touchend","click"].forEach(ev => document.addEventListener(ev, ensureAudio));
+renderHome();
+</script>
+</body>
+</html>
