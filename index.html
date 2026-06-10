@@ -76,6 +76,24 @@
 
   .reset { display: block; width: 100%; text-align: center; background: none; border: none; color: rgba(255,255,255,.5); font-size: 12px; margin-top: 16px; cursor: pointer; }
 
+  .modepick { display: flex; gap: 8px; margin-bottom: 14px; }
+  .modepick .mode { flex: 1; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+    color: #d3cdf3; font-weight: 800; font-size: 12.5px; line-height: 1.15; padding: 10px 4px; border-radius: 13px; cursor: pointer; transition: all .15s; }
+  .modepick .mode.active { background: #fff; color: var(--brand); border-color: #fff; }
+  #q-input { width: 100%; border: 2px solid var(--line); border-radius: 15px; padding: 15px 16px;
+    font-size: 17px; font-weight: 600; color: var(--ink); outline: none; }
+  #q-input:focus { border-color: var(--brand2); }
+  #q-input:disabled { background: #f6f6fc; }
+  #q-flipbox { text-align: center; }
+  #q-selfrate { display: flex; gap: 10px; margin-top: 12px; }
+  #q-selfrate .btn { margin: 0; }
+  .btn.good2 { background: linear-gradient(180deg,#34d399,#22c55e); box-shadow: 0 6px 0 #15803d, 0 10px 18px rgba(21,128,61,.3); }
+  .btn.good2:active { box-shadow: 0 2px 0 #15803d; }
+  .btn.bad2 { background: linear-gradient(180deg,#f87171,#ef4444); box-shadow: 0 6px 0 #b91c1c, 0 10px 18px rgba(185,28,28,.3); }
+  .btn.bad2:active { box-shadow: 0 2px 0 #b91c1c; }
+  .feedback.flip { display: block; background: #f2f0ff; border: 1.5px solid #ddd6fe; }
+  .feedback.flip .verdict { color: var(--brand); }
+
   /* ---- quiz ---- */
   .qhead { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .qhead .x { font-size: 26px; color: #fff; background: none; border: none; cursor: pointer; line-height: 1; opacity: .8; }
@@ -187,7 +205,14 @@
       <div class="bar"><i id="h-xpbar" style="width:0%"></i></div>
     </div>
 
-    <button class="btn" style="margin-bottom:12px" onclick="startRound(null,false)">▶︎  Start mixed quiz</button>
+    <div class="section-title" style="margin:2px 4px 8px">How do you want to revise?</div>
+    <div class="modepick" id="modepick">
+      <button class="mode" data-mode="mc" onclick="setMode('mc')">Multiple<br>choice</button>
+      <button class="mode" data-mode="flip" onclick="setMode('flip')">Flash<br>cards</button>
+      <button class="mode" data-mode="type" onclick="setMode('type')">Type the<br>answer</button>
+    </div>
+
+    <button class="btn" style="margin-bottom:12px" onclick="startRound(null,false)">▶︎  Start mixed round</button>
     <button class="btn time" style="margin-bottom:20px" onclick="startRound(null,true)">⏱  Beat the clock — 60s</button>
 
     <div class="section-title">Practise a topic</div>
@@ -212,6 +237,17 @@
       </div>
       <div class="qtext" id="q-text">Question</div>
       <div id="q-choices"></div>
+      <div id="q-typebox" class="hidden">
+        <input id="q-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type your answer…">
+        <button class="btn" id="q-check" style="margin-top:11px" onclick="checkTyped()">Check answer</button>
+      </div>
+      <div id="q-flipbox" class="hidden">
+        <button class="btn ghost" id="q-show" onclick="revealFlip()">Show answer</button>
+        <div id="q-selfrate" class="hidden">
+          <button class="btn bad2" onclick="flipRate(false)">Didn't know</button>
+          <button class="btn good2" onclick="flipRate(true)">I knew it</button>
+        </div>
+      </div>
       <div class="feedback" id="q-feedback">
         <div class="verdict" id="q-verdict"></div>
         <div class="why" id="q-why"></div>
@@ -601,8 +637,13 @@ function renderHome() {
       '<div class="go">›</div>';
     list.appendChild(row);
   }
+  updateModeButtons();
   setMongy("mongy-home", "happy", pick(LINES.greet));
   showScreen("home");
+}
+function setMode(m) { ensureAudio(); state.mode = m; save(); updateModeButtons(); }
+function updateModeButtons() {
+  document.querySelectorAll("#modepick .mode").forEach(b => b.classList.toggle("active", b.dataset.mode === (state.mode || "mc")));
 }
 
 /* =================== ROUND =================== */
@@ -616,7 +657,8 @@ function startRound(topicKey, timed) {
   lastTopic = topicKey; lastTimed = !!timed;
   let pool = buildPool(topicKey);
   round = { queue: [], pos: 0, correct: 0, streak: 0, bestStreak: 0, hearts: 3, xp: 0,
-            answered: 0, timed: !!timed, topic: topicKey, startLevel: levelInfo().level, locked: false, _lastSec: 99 };
+            answered: 0, timed: !!timed, mode: timed ? "mc" : (state.mode || "mc"),
+            topic: topicKey, startLevel: levelInfo().level, locked: false, _lastSec: 99 };
   if (timed) {
     round.queue = shuffle(pool.slice());
   } else {
@@ -636,35 +678,86 @@ function renderQuestion() {
   const timer = document.getElementById("q-timer");
   const prog = document.getElementById("q-progress");
   document.getElementById("q-streak").textContent = "🔥" + round.streak;
+  const showHearts = !round.timed && round.mode !== "flip";
   if (round.timed) {
     hearts.classList.add("hidden"); timer.classList.remove("hidden"); prog.classList.add("timed");
     document.getElementById("q-num").textContent = "Score: " + round.correct;
   } else {
-    hearts.classList.remove("hidden"); timer.classList.add("hidden"); prog.classList.remove("timed");
-    hearts.textContent = "❤️".repeat(round.hearts) + "🤍".repeat(3 - round.hearts);
+    timer.classList.add("hidden"); prog.classList.remove("timed");
+    hearts.classList.toggle("hidden", !showHearts);
+    if (showHearts) hearts.textContent = "❤️".repeat(round.hearts) + "🤍".repeat(3 - round.hearts);
     prog.style.width = (100 * round.pos / round.queue.length) + "%";
     document.getElementById("q-num").textContent = (round.pos + 1) + " / " + round.queue.length;
   }
   document.getElementById("q-tag").textContent = TOPICS[q.t].name;
   document.getElementById("q-text").textContent = q.q;
 
-  const opts = q.c.map((text, idx) => ({ text, correct: idx === 0 }));
-  shuffle(opts);
-  const keys = ["A", "B", "C", "D"];
-  const box = document.getElementById("q-choices");
-  box.innerHTML = "";
-  opts.forEach((o, n) => {
-    const b = document.createElement("button");
-    b.className = "choice";
-    b.innerHTML = '<span class="key">' + keys[n] + '</span><span>' + o.text + '</span>';
-    if (o.correct) b.dataset.correct = "1";
-    b.onclick = () => answer(b, o.correct);
-    box.appendChild(b);
-  });
+  // reset all answer areas + feedback
+  const choices = document.getElementById("q-choices");
+  const typebox = document.getElementById("q-typebox");
+  const flipbox = document.getElementById("q-flipbox");
+  choices.classList.add("hidden"); typebox.classList.add("hidden"); flipbox.classList.add("hidden");
+  choices.innerHTML = "";
   document.getElementById("q-feedback").className = "feedback";
   document.getElementById("q-continue").classList.add("hidden");
+
+  if (round.mode === "type") {
+    typebox.classList.remove("hidden");
+    const input = document.getElementById("q-input");
+    input.value = ""; input.disabled = false;
+    document.getElementById("q-check").classList.remove("hidden");
+    setTimeout(() => input.focus(), 50);
+  } else if (round.mode === "flip") {
+    flipbox.classList.remove("hidden");
+    document.getElementById("q-show").classList.remove("hidden");
+    document.getElementById("q-selfrate").classList.add("hidden");
+  } else {
+    choices.classList.remove("hidden");
+    const opts = q.c.map((text, idx) => ({ text, correct: idx === 0 }));
+    shuffle(opts);
+    const keys = ["A", "B", "C", "D"];
+    opts.forEach((o, n) => {
+      const b = document.createElement("button");
+      b.className = "choice";
+      b.innerHTML = '<span class="key">' + keys[n] + '</span><span>' + o.text + '</span>';
+      if (o.correct) b.dataset.correct = "1";
+      b.onclick = () => answer(b, o.correct);
+      choices.appendChild(b);
+    });
+  }
 }
 
+// Shared scoring used by all three modes
+function commitScore(i, correct, penalizeHearts) {
+  round.answered++;
+  if (correct) {
+    round.correct++; round.streak++; round.bestStreak = Math.max(round.bestStreak, round.streak);
+    const gain = 10 + Math.min(round.streak - 1, 5) * 2;
+    round.xp += gain; bumpBox(i, +1); floatXP("+" + gain);
+    if (round.streak >= 3) { sfx.streak(); setMongy("mongy-quiz", "excited", pick(LINES.streak)); }
+    else { sfx.correct(); setMongy("mongy-quiz", "excited", pick(LINES.correct)); }
+  } else {
+    round.streak = 0;
+    if (penalizeHearts && !round.timed) round.hearts = Math.max(0, round.hearts - 1);
+    bumpBox(i, -1); sfx.wrong(); setMongy("mongy-quiz", "sad", pick(LINES.wrong));
+  }
+  document.getElementById("q-streak").textContent = "🔥" + round.streak;
+  if (!round.timed && round.mode !== "flip") {
+    document.getElementById("q-hearts").textContent = "❤️".repeat(round.hearts) + "🤍".repeat(3 - round.hearts);
+  }
+}
+
+function showFeedback(correct, why) {
+  const fb = document.getElementById("q-feedback");
+  document.getElementById("q-verdict").textContent = correct ? pick(["Correct! ✅", "Nailed it! ✅", "Yes! ✅", "Spot on! ✅"]) : "Not quite ❌";
+  document.getElementById("q-why").textContent = why;
+  fb.className = "feedback show " + (correct ? "ok" : "no");
+  const cont = document.getElementById("q-continue");
+  cont.textContent = (round.pos + 1 >= round.queue.length) ? "See results" : "Continue";
+  cont.classList.remove("hidden");
+}
+
+// Multiple-choice
 function answer(btn, correct) {
   if (round.locked) return;
   round.locked = true;
@@ -672,36 +765,58 @@ function answer(btn, correct) {
   const q = QUESTIONS[i];
   const all = document.querySelectorAll("#q-choices .choice");
   all.forEach(c => { c.disabled = true; c.classList.add("dim"); });
-  round.answered++;
-
-  if (correct) {
-    btn.classList.remove("dim"); btn.classList.add("correct");
-    round.correct++; round.streak++; round.bestStreak = Math.max(round.bestStreak, round.streak);
-    const gain = 10 + Math.min(round.streak - 1, 5) * 2;
-    round.xp += gain; bumpBox(i, +1); floatXP("+" + gain);
-    if (round.streak >= 3) { sfx.streak(); setMongy("mongy-quiz", "excited", pick(LINES.streak)); }
-    else { sfx.correct(); setMongy("mongy-quiz", "excited", pick(LINES.correct)); }
-  } else {
+  if (correct) { btn.classList.remove("dim"); btn.classList.add("correct"); }
+  else {
     btn.classList.remove("dim"); btn.classList.add("wrong", "shake");
     all.forEach(c => { if (c.dataset.correct === "1") { c.classList.remove("dim"); c.classList.add("correct"); } });
-    round.streak = 0;
-    if (!round.timed) round.hearts = Math.max(0, round.hearts - 1);
-    bumpBox(i, -1); sfx.wrong(); setMongy("mongy-quiz", "sad", pick(LINES.wrong));
   }
-  document.getElementById("q-streak").textContent = "🔥" + round.streak;
+  commitScore(i, correct, true);
   if (round.timed) {
     document.getElementById("q-num").textContent = "Score: " + round.correct;
     round.advanceId = setTimeout(() => { if (round.timeLeft > 0) nextQuestion(); }, 760);
   } else {
-    document.getElementById("q-hearts").textContent = "❤️".repeat(round.hearts) + "🤍".repeat(3 - round.hearts);
-    const fb = document.getElementById("q-feedback");
-    document.getElementById("q-verdict").textContent = correct ? pick(["Correct! ✅","Nailed it! ✅","Yes! ✅","Spot on! ✅"]) : "Not quite ❌";
-    document.getElementById("q-why").textContent = q.e;
-    fb.className = "feedback show " + (correct ? "ok" : "no");
-    const cont = document.getElementById("q-continue");
-    cont.textContent = (round.pos + 1 >= round.queue.length) ? "See results" : "Continue";
-    cont.classList.remove("hidden");
+    showFeedback(correct, q.e);
   }
+}
+
+// Type-the-answer
+function norm(s) { return String(s).toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9]+/g, " ").trim(); }
+function typedMatch(typed, correct) {
+  const a = norm(typed), b = norm(correct);
+  if (!a) return false;
+  if (a === b) return true;
+  if (b.includes(a) && a.length >= Math.min(4, b.length)) return true;
+  if (a.includes(b) && b.length >= 3) return true;
+  return false;
+}
+function checkTyped() {
+  if (round.locked) return;
+  const i = round.queue[round.pos];
+  const q = QUESTIONS[i];
+  const input = document.getElementById("q-input");
+  if (!input.value.trim()) { input.focus(); return; }
+  round.locked = true;
+  input.disabled = true;
+  document.getElementById("q-check").classList.add("hidden");
+  const correct = typedMatch(input.value, q.c[0]);
+  commitScore(i, correct, true);
+  showFeedback(correct, (correct ? "" : "Answer: " + q.c[0] + ".  ") + q.e);
+}
+
+// Flashcard flip
+function revealFlip() {
+  const q = QUESTIONS[round.queue[round.pos]];
+  document.getElementById("q-show").classList.add("hidden");
+  document.getElementById("q-verdict").textContent = "Answer: " + q.c[0];
+  document.getElementById("q-why").textContent = q.e;
+  document.getElementById("q-feedback").className = "feedback show flip";
+  document.getElementById("q-selfrate").classList.remove("hidden");
+}
+function flipRate(knew) {
+  if (round.locked) return;
+  round.locked = true;
+  commitScore(round.queue[round.pos], knew, false);
+  nextQuestion();
 }
 
 function bumpBox(i, dir) {
@@ -749,7 +864,7 @@ function finishRound() {
   state.bestStreak = Math.max(state.bestStreak, round.bestStreak);
   let bonus = 0, bonusNote = "";
   if (round.timed) { bonus = round.correct; if (bonus) bonusNote = "  (+" + bonus + " speed bonus!)"; }
-  else if (round.hearts === 3) { bonus = 15; bonusNote = "  (+15 XP, all hearts kept!)"; }
+  else if (round.mode !== "flip" && round.hearts === 3) { bonus = 15; bonusNote = "  (+15 XP, all hearts kept!)"; }
   if (bonus) { state.xp += bonus; round.xp += bonus; }
   save();
 
@@ -801,7 +916,7 @@ function showScreen(name) {
 function goHome() { stopTimer(); renderHome(); }
 function resetProgress() {
   if (confirm("Reset all XP and progress for a fresh start?")) {
-    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted }; save(); renderHome();
+    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted, mode: state.mode }; save(); renderHome();
   }
 }
 function floatXP(txt) {
@@ -826,6 +941,7 @@ function confettiBurst() {
 muted = !!state.muted;
 injectMongy();
 updateMuteBtn();
+document.getElementById("q-input").addEventListener("keydown", e => { if (e.key === "Enter") checkTyped(); });
 ["pointerdown","touchend","click"].forEach(ev => document.addEventListener(ev, ensureAudio));
 renderHome();
 </script>
