@@ -658,7 +658,7 @@ function startRound(topicKey, timed) {
   let pool = buildPool(topicKey);
   round = { queue: [], pos: 0, correct: 0, streak: 0, bestStreak: 0, hearts: 3, xp: 0,
             answered: 0, timed: !!timed, mode: timed ? "mc" : (state.mode || "mc"),
-            topic: topicKey, startLevel: levelInfo().level, locked: false, _lastSec: 99 };
+            topic: topicKey, startLevel: levelInfo().level, locked: false, dead: false, _lastSec: 99 };
   if (timed) {
     round.queue = shuffle(pool.slice());
   } else {
@@ -738,7 +738,10 @@ function commitScore(i, correct, penalizeHearts) {
     else { sfx.correct(); setMongy("mongy-quiz", "excited", pick(LINES.correct)); }
   } else {
     round.streak = 0;
-    if (penalizeHearts && !round.timed) round.hearts = Math.max(0, round.hearts - 1);
+    if (penalizeHearts && !round.timed) {
+      round.hearts = Math.max(0, round.hearts - 1);
+      if (round.hearts === 0) round.dead = true;
+    }
     bumpBox(i, -1); sfx.wrong(); setMongy("mongy-quiz", "sad", pick(LINES.wrong));
   }
   document.getElementById("q-streak").textContent = "🔥" + round.streak;
@@ -753,7 +756,7 @@ function showFeedback(correct, why) {
   document.getElementById("q-why").textContent = why;
   fb.className = "feedback show " + (correct ? "ok" : "no");
   const cont = document.getElementById("q-continue");
-  cont.textContent = (round.pos + 1 >= round.queue.length) ? "See results" : "Continue";
+  cont.textContent = round.dead ? "Out of lives — see results" : ((round.pos + 1 >= round.queue.length) ? "See results" : "Continue");
   cont.classList.remove("hidden");
 }
 
@@ -826,6 +829,7 @@ function bumpBox(i, dir) {
 
 function nextQuestion() {
   round.locked = false;
+  if (round.dead) return finishRound();
   round.pos++;
   if (round.pos >= round.queue.length) {
     if (round.timed) { round.queue = shuffle(buildPool(round.topic)); round.pos = 0; }
@@ -880,6 +884,11 @@ function finishRound() {
     else if (round.correct >= 3) { title = "Nice run!"; mood = "happy"; good = false; }
     else { title = "Keep going!"; mood = "sad"; good = false; }
     sub = "You got " + round.correct + " right in 60 seconds." + bonusNote;
+  } else if (round.dead) {
+    n1.textContent = round.correct + "/" + round.answered; l1.textContent = "Correct";
+    n2.textContent = round.xp;                              l2.textContent = "XP earned";
+    n3.textContent = round.bestStreak + "🔥";              l3.textContent = "Best streak";
+    title = "Out of lives!"; sub = "You ran out of hearts — shake it off and go again."; mood = "sad"; good = false;
   } else {
     const total = round.queue.length;
     const acc = Math.round(100 * round.correct / total);
