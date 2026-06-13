@@ -662,7 +662,8 @@ function startRound(topicKey, timed) {
   if (timed) {
     round.queue = shuffle(pool.slice());
   } else {
-    pool.sort((a, b) => (boxOf(a) - boxOf(b)) || (Math.random() - 0.5));
+    shuffle(pool);                             // genuine random order first...
+    pool.sort((a, b) => boxOf(a) - boxOf(b));  // ...then stable-sort least-known first
     round.queue = shuffle(pool.slice(0, Math.min(10, pool.length)));
   }
   showScreen("quiz");
