@@ -94,6 +94,35 @@
   .feedback.flip { display: block; background: #f2f0ff; border: 1.5px solid #ddd6fe; }
   .feedback.flip .verdict { color: var(--brand); }
 
+  /* ---- Atom Blaster (arcade) ---- */
+  .btn.arcade { background: linear-gradient(180deg,#f472b6,#8b5cf6); box-shadow: 0 6px 0 #6d28d9, 0 10px 18px rgba(109,40,217,.4); }
+  .btn.arcade:active { box-shadow: 0 2px 0 #6d28d9; }
+  #arcade { display: flex; flex-direction: column; min-height: 88vh; }
+  .arc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .arc-head .x { font-size: 26px; color: #fff; background: none; border: none; cursor: pointer; opacity: .85; }
+  .arc-head .lbl { color: #fff; font-weight: 900; letter-spacing: .3px; font-size: 14px; }
+  .arc-head .st { color: #fff; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .arc-head .sp { margin-left: auto; }
+  .arc-q { background: #fff; border-radius: 16px; padding: 13px 15px; font-size: 16.5px; font-weight: 800; line-height: 1.3; color: var(--ink); box-shadow: 0 8px 22px rgba(0,0,0,.25); }
+  .arc-ans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+  .arc-ans .a { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; border: 2px solid #eee; line-height: 1.15; }
+  .arc-ans .a:active { transform: scale(.98); }
+  .arc-ans .a .badge { width: 22px; height: 22px; flex: none; border-radius: 6px; color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 12px; }
+  .arc-field { position: relative; flex: 1 1 auto; min-height: 180px; margin: 10px 0 2px; overflow: hidden; }
+  .pod { position: absolute; top: 0; width: 52px; height: 52px; border-radius: 14px; color: #fff; font-weight: 900; font-size: 21px; display: grid; place-items: center; transform: translateX(-50%); box-shadow: 0 6px 14px rgba(0,0,0,.4); cursor: pointer; }
+  .pod .inv { position: absolute; top: -15px; font-size: 15px; }
+  .pod.hit { animation: podpop .35s ease forwards; }
+  @keyframes podpop { to { transform: translateX(-50%) scale(1.9); opacity: 0; } }
+  .pod.cflash { animation: cflash .45s ease 3; }
+  @keyframes cflash { 50% { box-shadow: 0 0 0 5px #fff, 0 6px 14px rgba(0,0,0,.4); } }
+  .arc-laser { position: absolute; bottom: 54px; width: 5px; border-radius: 3px; background: linear-gradient(#fff,#a78bfa); transform: translateX(-50%); box-shadow: 0 0 8px #c4b5fd; }
+  .arc-ship { position: absolute; bottom: 2px; transform: translateX(-50%); transition: left .14s ease; width: 58px; pointer-events: none; }
+  .arc-ship .fin { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 60px; height: 13px; background: linear-gradient(#a78bfa,#7c3aed); border-radius: 0 0 16px 16px; z-index: -1; }
+  .arc-ship .mongy { justify-content: center; }
+  #mongy-arcade .dog { width: 46px; }
+  .arc-explain { position: absolute; left: 0; right: 0; bottom: 2px; background: rgba(255,255,255,.97); border-radius: 14px; padding: 11px 13px; box-shadow: 0 8px 22px rgba(0,0,0,.3); font-size: 13.5px; line-height: 1.4; color: #374151; }
+  .arc-explain b { color: #15803d; }
+
   /* ---- quiz ---- */
   .qhead { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
   .qhead .x { font-size: 26px; color: #fff; background: none; border: none; cursor: pointer; line-height: 1; opacity: .8; }
@@ -213,7 +242,8 @@
     </div>
 
     <button class="btn" style="margin-bottom:12px" onclick="startRound(null,false)">▶︎  Start mixed round</button>
-    <button class="btn time" style="margin-bottom:20px" onclick="startRound(null,true)">⏱  Beat the clock — 60s</button>
+    <button class="btn time" style="margin-bottom:12px" onclick="startRound(null,true)">⏱  Beat the clock — 60s</button>
+    <button class="btn arcade" style="margin-bottom:20px" onclick="startArcade()">🚀  Atom Blaster</button>
 
     <div class="section-title">Practise a topic</div>
     <div id="topic-list"></div>
@@ -269,9 +299,26 @@
         <div class="box"><div class="n" id="r-n2">0</div><div class="l" id="r-l2">XP earned</div></div>
         <div class="box"><div class="n" id="r-n3">0</div><div class="l" id="r-l3">Best streak</div></div>
       </div>
-      <button class="btn" onclick="startRound(lastTopic, lastTimed)">Play again</button>
+      <button class="btn" onclick="replay()">Play again</button>
       <div class="spacer"></div>
       <button class="btn ghost" onclick="goHome()">Back home</button>
+    </div>
+  </div>
+
+  <!-- ============ ATOM BLASTER ============ -->
+  <div id="arcade" class="hidden">
+    <div class="arc-head">
+      <button class="x" onclick="arcadeQuit()">✕</button>
+      <span class="lbl">🚀 Atom Blaster</span>
+      <span class="st sp" id="arc-streak">🔥0</span>
+      <span class="st" id="arc-hearts">❤️❤️❤️</span>
+      <span class="st" id="arc-score">0</span>
+    </div>
+    <div class="arc-q" id="arc-q">Question</div>
+    <div class="arc-ans" id="arc-ans"></div>
+    <div class="arc-field" id="arc-field">
+      <div class="arc-ship" id="arc-ship"><span class="fin"></span><div class="mongy" id="mongy-arcade"><div class="dog"></div></div></div>
+      <div class="arc-explain hidden" id="arc-explain"></div>
     </div>
   </div>
 
@@ -284,11 +331,12 @@
    c[0] is always the correct answer (choices get shuffled).
    =========================================================== */
 const TOPICS = {
-  forces:    { name: "Forces & Motion",        icon: "🚀" },
-  atoms:     { name: "Atoms & Periodic Table", icon: "⚛️" },
-  reactions: { name: "Chemical Reactions",     icon: "🧪" },
-  skills:    { name: "Working Scientifically", icon: "🔬" },
-  ecosystems:{ name: "Ecosystems",             icon: "🌍" },
+  forces:    { name: "Forces & Motion",          icon: "🚀" },
+  atoms:     { name: "Atoms & Periodic Table",   icon: "⚛️" },
+  reactions: { name: "Chemical Reactions",       icon: "🧪" },
+  skills:    { name: "Working Scientifically",   icon: "🔬" },
+  ecosystems:{ name: "Ecosystems",               icon: "🌍" },
+  particles: { name: "Particle Model & Organisms", icon: "🦠" },
 };
 const QUESTIONS = [
   {"t":"atoms","q":"On the periodic table, every element has a number called the 'atomic number'. What does the atomic number tell you?","c":["The number of protons in one atom of that element","The number of atoms you can fit in one gram","How heavy the element feels when you pick it up","The temperature at which the element melts"],"e":"The atomic number (also called the proton number) is just the number of protons inside one atom of that element."},
@@ -620,7 +668,176 @@ const QUESTIONS = [
   {"t":"ecosystems","q":"The booklet shows woodland has a wider variety of wildlife than farmland. Why?","c":["Woodland has more types of plants and places for animals to live","Farmland has no water for animals","Woodland is always warmer than farmland","Farmers feed all the woodland animals"],"e":"Woodland has many different plants and hiding places, so more kinds of animals can live there."},
   {"t":"ecosystems","q":"Farmers spray 'pesticides' on their fields. What do pesticides do?","c":["Kill insects that feed on the crop","Help the crops grow bigger and faster","Kill weeds growing among the crop","Add water to dry soil"],"e":"Pesticides are chemicals that kill the insects (pests) which would feed on the farmer's crop."},
   {"t":"ecosystems","q":"According to the booklet, which chemical do farmers use to make crops grow larger?","c":["Fertilisers","Herbicides","Pesticides","Sewage"],"e":"The booklet says farmers use fertilisers to make crops grow larger."},
-  {"t":"ecosystems","q":"What do 'herbicides' do on a farm?","c":["Kill weeds so they don't compete with the crop","Kill insects that eat the crop","Feed the crop to make it grow","Water the crop in dry weather"],"e":"Herbicides are weedkillers, so the crop doesn't have to compete with weeds for space and light."}
+  {"t":"ecosystems","q":"What do 'herbicides' do on a farm?","c":["Kill weeds so they don't compete with the crop","Kill insects that eat the crop","Feed the crop to make it grow","Water the crop in dry weather"],"e":"Herbicides are weedkillers, so the crop doesn't have to compete with weeds for space and light."},
+  {"t":"particles","q":"Which scientist is famous for using a microscope to look at a thin slice of cork, and gave us the word 'cell'?","c":["Robert Hooke","Charles Darwin","Isaac Newton","Albert Einstein"],"e":"Robert Hooke looked at cork through an early microscope and named the little boxes he saw 'cells'."},
+  {"t":"particles","q":"Scientists sort all substances into how many states of matter?","c":["3","2","4","5"],"e":"Everything can be grouped into 3 states of matter: solid, liquid or gas."},
+  {"t":"particles","q":"What are the three states of matter?","c":["Solid, liquid and gas","Hot, warm and cold","Hard, soft and runny","Water, ice and steam"],"e":"The three states of matter are solid, liquid and gas."},
+  {"t":"particles","q":"What is everything made up of, according to the particle model?","c":["Particles","Atoms of metal","Tiny cells","Water droplets"],"e":"The particle model says everything is made of tiny particles, and the state depends on how they are arranged."},
+  {"t":"particles","q":"Which of these is a good example of a solid you might find in a science lab?","c":["A wooden block","Orange juice","Oxygen","Steam"],"e":"A wooden block keeps its shape, so it is a solid; juice is a liquid and oxygen and steam are gases."},
+  {"t":"particles","q":"Which of these is an example of a liquid?","c":["Water","Wood","Methane","Ice"],"e":"Water flows and takes the shape of its container, so it is a liquid (ice is the solid form)."},
+  {"t":"particles","q":"Which of these is an example of a gas?","c":["Oxygen","Melted chocolate","A book","Ice"],"e":"Oxygen is a gas that spreads out to fill its container; the others are a liquid and two solids."},
+  {"t":"particles","q":"How are the particles arranged in a SOLID?","c":["Closely packed in a regular arrangement, vibrating around a fixed point","Closely packed but moving around freely","Spread far apart and moving at random speeds","In a regular arrangement but spaced far apart"],"e":"In a solid the particles are packed closely in a neat pattern and only vibrate on the spot."},
+  {"t":"particles","q":"How are the particles arranged and moving in a LIQUID?","c":["Closely packed but in an irregular arrangement, able to move around each other","Closely packed in a regular pattern, only vibrating","Spaced far apart and moving at random speeds","In a fixed regular pattern that never moves"],"e":"Liquid particles still touch but are jumbled up and can slide past each other, which is why liquids flow."},
+  {"t":"particles","q":"How are the particles arranged and moving in a GAS?","c":["Spaced far apart and moving in random directions at random speeds","Closely packed in a regular pattern, only vibrating","Closely packed but able to slide around each other","Spaced far apart but staying in fixed positions"],"e":"Gas particles are far apart and zoom around in all directions at different speeds."},
+  {"t":"particles","q":"Which statement does NOT describe the particles in a solid?","c":["They can move around from place to place","They are in a regular arrangement","They vibrate around a fixed point","They are closely packed together"],"e":"Solid particles stay put and only vibrate, so 'moving around from place to place' is the odd one out."},
+  {"t":"particles","q":"Which statement does NOT describe the particles in a gas?","c":["They are closely packed together","They move in random directions","They move at random speeds","They are spread far apart"],"e":"Gas particles are spread far apart, not closely packed, so that statement does not fit a gas."},
+  {"t":"particles","q":"Why can a liquid FLOW and be poured?","c":["Its particles can move and slide around each other","Its particles are stuck in fixed positions","Its particles are spread very far apart","Its particles have completely stopped moving"],"e":"Because liquid particles can slide past one another, a liquid can flow and take the shape of its container."},
+  {"t":"particles","q":"Why can gases be squashed (compressed) but solids and liquids cannot?","c":["There is lots of empty space between the particles in a gas","Gas particles are much smaller than other particles","Gas particles are squashy and bendy","Gas particles are packed tightly together"],"e":"Gas particles are far apart with space between them, so they can be pushed closer together when squashed."},
+  {"t":"particles","q":"Why CAN'T a solid be compressed (squashed smaller)?","c":["Its particles are already packed closely together with no space between them","Its particles are spread far apart","Its particles are moving too fast to squash","Its particles keep changing places"],"e":"There is no gap to squash into because a solid's particles are already tightly packed."},
+  {"t":"particles","q":"Why does a solid keep its own fixed shape?","c":["Its particles are held in fixed positions and only vibrate on the spot","Its particles slide around each other","Its particles fill whatever container they are in","Its particles are spread far apart"],"e":"Because the particles can't move out of place, a solid stays the same shape."},
+  {"t":"particles","q":"Which states of matter can FLOW?","c":["Liquids and gases","Solids and liquids","Only liquids","Only gases"],"e":"Liquids and gases can flow because their particles can move around; solids cannot flow."},
+  {"t":"particles","q":"Does a gas have a fixed shape and a fixed volume?","c":["No — it changes shape AND fills the whole container","Yes — it has a fixed shape and a fixed volume","It has a fixed shape but changes volume","It has a fixed volume but changes shape"],"e":"A gas spreads out to fill any container, so it has neither a fixed shape nor a fixed volume."},
+  {"t":"particles","q":"Does a liquid have a fixed volume, a fixed shape, both, or neither?","c":["A fixed volume but NOT a fixed shape","Both a fixed shape and a fixed volume","A fixed shape but not a fixed volume","Neither a fixed shape nor a fixed volume"],"e":"A liquid keeps the same amount (volume) but changes shape to match its container."},
+  {"t":"particles","q":"In which state of matter do the particles have the MOST energy and move around the most?","c":["Gas","Solid","Liquid","They all have the same amount of energy"],"e":"Particles in a gas have the most energy, so they zoom around freely and spread out to fill their container."},
+  {"t":"particles","q":"Why can a solid NOT be squashed (compressed) into a smaller space?","c":["Its particles are already packed very closely together with almost no gaps","Its particles are spread far apart with big gaps","Its particles are too heavy to move at all","Solids have no particles inside them"],"e":"In a solid the particles are squeezed tightly together, so there is almost no empty space left to push them into."},
+  {"t":"particles","q":"According to the booklet, what happens to the bonds between particles when a substance changes state?","c":["The bonds break when particles gain energy and reform when particles lose energy","The bonds get stronger when particles gain energy","The particles themselves break apart into smaller bits","Nothing happens to the bonds, only the temperature changes"],"e":"The booklet says gaining energy breaks the bonds between particles, and losing energy lets the bonds form again."},
+  {"t":"particles","q":"What is the name of the state change when a SOLID turns into a LIQUID?","c":["Melting","Freezing","Evaporation","Condensation"],"e":"Melting is when a solid gains enough energy to turn into a liquid, like ice turning to water."},
+  {"t":"particles","q":"What is the name of the state change when a LIQUID turns into a SOLID?","c":["Freezing","Melting","Condensation","Sublimation"],"e":"Freezing is when a liquid loses energy and turns into a solid, like water turning to ice."},
+  {"t":"particles","q":"A gas changes directly into a solid without becoming a liquid first. What is this state change called?","c":["Deposition","Sublimation","Condensation","Freezing"],"e":"Deposition is when a gas loses enough energy to turn straight into a solid, skipping the liquid stage."},
+  {"t":"particles","q":"A solid changes directly into a gas without becoming a liquid first. What is this state change called?","c":["Sublimation","Deposition","Evaporation","Melting"],"e":"Sublimation is when a solid gains enough energy to turn straight into a gas, skipping the liquid stage."},
+  {"t":"particles","q":"When a GAS changes into a LIQUID, what is this state change called?","c":["Condensation","Evaporation","Deposition","Freezing"],"e":"Condensation is when a gas loses energy and turns into a liquid, like water droplets forming on a cold window."},
+  {"t":"particles","q":"True or false: when particles gain enough energy, they can change state.","c":["True","False, gaining energy makes them stop moving","False, only losing energy changes state","False, particles never change state"],"e":"True, giving particles enough energy lets them break free and change into a different state."},
+  {"t":"particles","q":"True or false: gases cannot change state into a solid.","c":["False","True, gases can only become liquids","True, gases never change state","True, only solids can change state"],"e":"False, a gas CAN turn straight into a solid, and this state change is called deposition."},
+  {"t":"particles","q":"To change a solid into a liquid, what must happen to its energy and particles?","c":["The particles gain energy and move a little further apart","The particles lose energy and move closer together","The particles gain energy and pack closer together","The particles stay still and just get warmer"],"e":"Heating a solid gives its particles energy so they can spread out a little and start to flow as a liquid."},
+  {"t":"particles","q":"To change a liquid into a gas, what must happen to its energy and particles?","c":["The particles gain a lot of energy and move quickly, spreading far apart","The particles lose energy and slow right down","The particles gain energy but stay close together","The particles stop moving completely"],"e":"A liquid turns into a gas when its particles gain lots of energy and zoom apart to fill the space around them."},
+  {"t":"particles","q":"What do we call the temperature at which a substance changes from a SOLID to a LIQUID?","c":["Its melting point","Its boiling point","Its freezing range","Its condensation point"],"e":"The melting point is the temperature where a solid turns into a liquid."},
+  {"t":"particles","q":"What do we call the temperature at which a substance changes from a LIQUID to a GAS?","c":["Its boiling point","Its melting point","Its freezing point","Its evaporation point"],"e":"The boiling point is the temperature where a liquid turns into a gas."},
+  {"t":"particles","q":"Water's melting point is 0 degrees C and its boiling point is 100 degrees C. What state is water in at 23 degrees C?","c":["Liquid","Solid","Gas","Half solid and half gas"],"e":"23 degrees C is above water's melting point but below its boiling point, so water is a liquid."},
+  {"t":"particles","q":"Water's melting point is 0 degrees C and its boiling point is 100 degrees C. What state is water in at minus 10 degrees C?","c":["Solid (ice)","Liquid","Gas","It would be boiling"],"e":"Minus 10 degrees C is below water's melting point of 0 degrees C, so the water would be frozen solid as ice."},
+  {"t":"particles","q":"Mercury has a melting point of about minus 40 degrees C and a boiling point of about 350 degrees C. What state is mercury in at room temperature (around 20 degrees C)?","c":["Liquid","Solid","Gas","It is always frozen solid"],"e":"Room temperature is above mercury's melting point but well below its boiling point, so mercury is a liquid."},
+  {"t":"particles","q":"Using the booklet's table, sugar has a melting point of 150 degrees C. What state is sugar in at 75 degrees C?","c":["Solid","Liquid","Gas","It would be melting"],"e":"75 degrees C is below sugar's melting point of 150 degrees C, so the sugar is still a solid."},
+  {"t":"particles","q":"The booklet says mercury was once used in thermometers. Which property let it work as a thermometer?","c":["It expands and contracts in a consistent way when the temperature changes","It glows brightly when it gets warm","It changes colour with temperature","It freezes solid at room temperature"],"e":"Mercury expands (takes up more space) as it warms and contracts as it cools, which lets it show the temperature on a scale."},
+  {"t":"particles","q":"The booklet says mercury is no longer used in most modern thermometers. Why not?","c":["Mercury is toxic (poisonous) and dangerous if the thermometer breaks","Mercury is too expensive to buy","Mercury stopped working in cold weather","Mercury is too heavy to fit in a thermometer"],"e":"Mercury is poisonous, so a broken thermometer could be harmful, which is why safer thermometers are used now."},
+  {"t":"particles","q":"What is diffusion?","c":["When particles move from an area where there are lots of them (high concentration) to an area where there are fewer of them (low concentration)","When particles move from where there are few of them to where there are lots of them","When a solid turns straight into a gas without melting first","When particles stop moving and settle to the bottom"],"e":"Diffusion is the spreading out of particles from a crowded place (high concentration) to a less crowded place (low concentration)."},
+  {"t":"particles","q":"In which states of matter can diffusion happen?","c":["Liquids and gases","Only solids","Only gases","Solids, liquids and gases"],"e":"Diffusion happens in liquids and gases because the particles can move around and spread out, but not in solids where particles are locked in place."},
+  {"t":"particles","q":"Why can't diffusion happen in a solid?","c":["The particles in a solid are packed tightly together and can only vibrate on the spot, so they can't spread out","The particles in a solid move too fast to spread out","Solids don't have any particles in them","The particles in a solid are too far apart to bump into each other"],"e":"In a solid the particles are held tightly in fixed positions and just vibrate, so they can't move around to spread out like in diffusion."},
+  {"t":"particles","q":"In which of these would ink diffuse the QUICKEST?","c":["Warm water at 90 degrees C","Cool water at 20 degrees C","Cold water at 5 degrees C","Iced water at 1 degree C"],"e":"Warmer particles have more energy and move faster, so ink spreads (diffuses) quickest in the hottest water."},
+  {"t":"particles","q":"The booklet says diffusion is 'random'. What does that mean?","c":["The particles move in all directions, not in one set path","The particles only ever move downwards","Diffusion only happens sometimes, by luck","The particles all move together in a straight line"],"e":"Random means the particles spread out in every direction rather than following one fixed route."},
+  {"t":"particles","q":"How does the oxygen you breathe in get from your lungs into your blood?","c":["By diffusion","By dissolving","By freezing","By evaporating"],"e":"Oxygen moves from your lungs into your bloodstream by diffusion, spreading from where there is more of it to where there is less."},
+  {"t":"particles","q":"The booklet says diffusion is important in plants. Which gas diffuses INTO the leaves of a plant during the day for photosynthesis?","c":["Carbon dioxide","Oxygen","Nitrogen","Water vapour"],"e":"During the day plants take in carbon dioxide through their leaves by diffusion for photosynthesis, and oxygen diffuses back out."},
+  {"t":"particles","q":"What is the boiling point of water?","c":["100 degrees C","0 degrees C","50 degrees C","212 degrees C"],"e":"Water boils at 100 degrees C, which is when it turns from a liquid into a gas (steam)."},
+  {"t":"particles","q":"What is the melting point of water (ice)?","c":["0 degrees C","100 degrees C","32 degrees C","10 degrees C"],"e":"Ice melts into liquid water at 0 degrees C."},
+  {"t":"particles","q":"In dissolving, what is the name for the LIQUID that does the dissolving (like the water)?","c":["The solvent","The solute","The solution","The solid"],"e":"The solvent is the liquid that dissolves something, for example water dissolving sugar."},
+  {"t":"particles","q":"In dissolving, what is the name for the SOLID that dissolves (like the sugar)?","c":["The solute","The solvent","The solution","The mixture"],"e":"The solute is the substance, like sugar, that dissolves into the liquid."},
+  {"t":"particles","q":"When sugar dissolves in water, what do we call the sweet mixture you get at the end?","c":["A solution","A solvent","A solute","A suspension"],"e":"When a solute dissolves in a solvent, the mixture made is called a solution."},
+  {"t":"particles","q":"When sugar dissolves in your tea and you can no longer see it, what has actually happened to the sugar?","c":["Its particles have spread out among the water particles and are too small to see, but the sugar is still there","The sugar has disappeared and no longer exists","The sugar has turned into water","The sugar has been destroyed"],"e":"Dissolving spreads the sugar particles out so you can't see them, but they are still there, which is why the tea still tastes sweet."},
+  {"t":"particles","q":"What does it mean if a substance is 'soluble' in water?","c":["It can dissolve in water","It cannot dissolve in water","It floats on top of water","It turns water into a solid"],"e":"Soluble means a substance is able to dissolve in a liquid like water."},
+  {"t":"particles","q":"What does it mean if a substance is 'insoluble' in water?","c":["It cannot dissolve in water","It dissolves very quickly in water","It dissolves only in warm water","It makes the water taste sweet"],"e":"Insoluble means a substance cannot dissolve in a liquid like water, for example sand in water."},
+  {"t":"particles","q":"What is it called when a liquid turns into a gas?","c":["Evaporation","Condensation","Freezing","Melting"],"e":"When a liquid heats up and turns into a gas it is called evaporation, like a puddle drying up in the sun."},
+  {"t":"particles","q":"If you have a mixture of two liquids and heat it up, which one turns into a gas first?","c":["The liquid with the lower boiling point","The liquid with the higher boiling point","The liquid that is the heaviest","Both liquids turn to gas at exactly the same time"],"e":"The liquid that boils at a lower temperature reaches its boiling point first, so it turns into a gas before the other one."},
+  {"t":"particles","q":"What does it mean if a substance is 'more soluble'?","c":["It dissolves more easily in a liquid","It is harder to dissolve in a liquid","It is heavier than water","It melts at a lower temperature"],"e":"A substance that is more soluble dissolves more easily, the way sugar dissolves nicely in water."},
+  {"t":"particles","q":"What do the letters MRS GREN help you remember?","c":["The seven life processes that all living things do","The seven states of matter","The seven parts of an animal cell","The seven steps for a fair test"],"e":"MRS GREN is a memory trick for the seven life processes that every living thing carries out."},
+  {"t":"particles","q":"In the seven life processes, what does the booklet say respiration is?","c":["A chemical reaction in cells that releases energy","Breathing air in and out of your lungs","Getting rid of waste from the body","Sensing and responding to your surroundings"],"e":"Respiration is the chemical reaction inside cells that releases energy for the body to use."},
+  {"t":"particles","q":"Which life process means having offspring, or making a copy of yourself?","c":["Reproduction","Growth","Movement","Sensation"],"e":"Reproduction is when living things make young, so their kind of life carries on."},
+  {"t":"particles","q":"According to the booklet, what does the life process 'nutrition' mean?","c":["Getting nutrients from the environment","Releasing energy inside cells","Moving from place to place","Removing waste from the body"],"e":"Nutrition means taking in the nutrients a living thing needs from its surroundings, like food."},
+  {"t":"particles","q":"The booklet uses the life process 'sensation'. What does it mean?","c":["Sensing and responding to things in the environment","Growing bigger over time","Making baby animals or plants","Breaking down food for energy"],"e":"Sensation is noticing what is around you and reacting to it, like pulling your hand away from something hot."},
+  {"t":"particles","q":"Using the seven life processes, which of these is a living thing?","c":["Bacteria","A river","A computer","A cloud"],"e":"Even though bacteria are tiny, they do all seven life processes, so they count as living."},
+  {"t":"particles","q":"Why is a river counted as non-living?","c":["It does not carry out all seven life processes","It is too cold to be alive","It is made of water, and water is never alive","It moves too quickly to be alive"],"e":"A river can move, but it cannot do all seven life processes like grow or reproduce, so it is non-living."},
+  {"t":"particles","q":"In biology, what do the letters MRS GREN stand for?","c":["The seven life processes","The seven parts of an animal cell","The seven types of organ system","The seven states of matter"],"e":"MRS GREN is a way to remember the seven life processes that all living things do: Movement, Respiration, Sensitivity, Growth, Reproduction, Excretion and Nutrition."},
+  {"t":"particles","q":"Which list shows the seven life processes (MRS GREN)?","c":["Movement, Respiration, Sensitivity, Growth, Reproduction, Excretion, Nutrition","Movement, Breathing, Seeing, Growth, Reproduction, Eating, Nutrition","Movement, Respiration, Sensitivity, Growth, Reproduction, Digestion, Nutrition","Movement, Respiration, Senses, Greatness, Reproduction, Excretion, Nutrition"],"e":"MRS GREN stands for Movement, Respiration, Sensitivity, Growth, Reproduction, Excretion and Nutrition."},
+  {"t":"particles","q":"The booklet says a virus can only reproduce by using the cells of a host (another living thing). Why does this make many scientists say a virus is NOT fully living?","c":["It cannot carry out all seven life processes on its own","It is far too small to ever be seen","It is made of metal instead of cells","It never moves at any time"],"e":"A virus cannot do all seven life processes by itself, for example it can only reproduce inside a host's cells, so it does not count as a normal living thing."},
+  {"t":"particles","q":"Which life process means 'to remove waste made inside the body's cells'?","c":["Excretion","Nutrition","Respiration","Sensitivity"],"e":"Excretion is getting rid of the waste that your body's cells make, such as carbon dioxide and urine."},
+  {"t":"particles","q":"Which life process is described as 'a chemical reaction in cells that releases energy'?","c":["Respiration","Movement","Growth","Excretion"],"e":"Respiration is the chemical reaction inside cells that releases the energy a living thing needs to stay alive."},
+  {"t":"particles","q":"Which life process means 'to sense and respond to things in the environment'?","c":["Sensitivity","Reproduction","Nutrition","Growth"],"e":"Sensitivity is noticing and reacting to changes around you, like pulling your hand away from something hot."},
+  {"t":"particles","q":"According to the booklet, what do green plants take IN from their environment to carry out photosynthesis?","c":["Water, carbon dioxide and light (sunlight)","Oxygen, sugar and light","Water, oxygen and soil","Carbon dioxide, oxygen and glucose"],"e":"Plants take in water, carbon dioxide and light energy from the Sun to make their own food by photosynthesis."},
+  {"t":"particles","q":"The booklet asks what waste gas plants give out (excrete) during the day. What is it?","c":["Oxygen","Carbon dioxide","Nitrogen","Water vapour"],"e":"When plants make food in the light they release oxygen as a waste gas, which is handy because we breathe it in."},
+  {"t":"particles","q":"Bacteria are tiny living things. Which statement about bacteria is TRUE?","c":["They are alive and carry out the seven life processes","They are non-living, just like rocks","They can only stay alive inside a host's cells","They are larger than most animal organs"],"e":"Bacteria are properly alive because they can carry out all seven life processes, for example they reproduce by splitting in two."},
+  {"t":"particles","q":"In which state of matter are the particles packed in a regular pattern, only able to vibrate on the spot?","c":["Solid","Liquid","Gas","Vapour"],"e":"In a solid the particles are held tightly in a fixed, regular arrangement and can only vibrate, which is why a solid keeps its shape."},
+  {"t":"particles","q":"The booklet defines diffusion as particles moving from where there are more of them to where there are fewer. This is movement from an area of...","c":["high concentration to an area of low concentration","low concentration to an area of high concentration","high temperature to an area of low temperature","solid to an area of liquid"],"e":"Diffusion is when particles spread out from where there are lots of them (high concentration) to where there are fewer (low concentration)."},
+  {"t":"particles","q":"The booklet says cells are 'the smallest building blocks of life'. What does this tell us about cells?","c":["All living things are made of one or more cells","Only animals are made of cells, not plants","Cells are larger than tissues and organs","Cells are non-living parts of the body"],"e":"Cells are the tiny building blocks that make up every living thing, from a single bacterium to a whole human."},
+  {"t":"particles","q":"Why do we need a microscope to see most cells?","c":["Cells are too small to see with the naked eye","Cells are hidden deep inside bones","Cells are see-through and have no colour at all","Cells move too fast for our eyes to follow"],"e":"Most cells are far too small to see on their own, so a microscope magnifies them enough for us to look at them."},
+  {"t":"particles","q":"The booklet defines a tissue as a group of similar cells that...","c":["work together to carry out a shared function","work together but each do a different job","are all different shapes and sizes","make up a whole organ system on their own"],"e":"A tissue is a group of similar cells all doing the same job together, like muscle tissue squeezing to make the heart beat."},
+  {"t":"particles","q":"The booklet uses the heart as an example of an organ. What is an organ?","c":["A group of different tissues working together to carry out a shared function","A single cell that does an important job","A group of organs that work together","A group of identical cells doing one job"],"e":"An organ such as the heart is made of several different tissues that work together to do one main job."},
+  {"t":"particles","q":"The booklet says the heart is made mostly of which type of tissue?","c":["Muscle tissue","Bone tissue","Nerve tissue","Skin tissue"],"e":"The heart is mainly muscle tissue, because it has to squeeze over and over to pump blood around the body."},
+  {"t":"particles","q":"Put these in order from smallest to largest, as the booklet teaches it.","c":["Cell, tissue, organ, organ system","Organ, cell, tissue, organ system","Tissue, cell, organ system, organ","Cell, organ, tissue, organ system"],"e":"You build up from the smallest part: cells make tissues, tissues make organs, and organs make organ systems."},
+  {"t":"particles","q":"The booklet says blood is a tissue. Which part of blood is described as a liquid?","c":["Plasma","Red blood cells","Platelets","White blood cells"],"e":"Blood is made of red blood cells, white blood cells and platelets all carried in a liquid called plasma."},
+  {"t":"particles","q":"What is the main job of the circulatory system?","c":["To transport blood, oxygen, nutrients and waste around the body","To break down food into nutrients","To send electrical messages around the body","To take oxygen into the body and remove carbon dioxide"],"e":"The circulatory system is the body's delivery service, moving blood, oxygen, nutrients and waste to where they are needed."},
+  {"t":"particles","q":"Which organ system gets oxygen into the body and removes carbon dioxide?","c":["The respiratory system","The digestive system","The circulatory system","The nervous system"],"e":"The respiratory system, including your lungs, takes in oxygen and gets rid of carbon dioxide when you breathe."},
+  {"t":"particles","q":"What is the main job of the digestive system?","c":["To break down food and absorb it into the blood","To pump blood around the body","To support the body and let us move","To send electrical signals around the body"],"e":"The digestive system breaks food down into small bits and absorbs the useful parts into your blood."},
+  {"t":"particles","q":"The booklet says the nervous system 'sends electrical impulses around the body'. What is its main job?","c":["To control and coordinate the body's activities","To carry oxygen to the muscles","To break down food into nutrients","To support the body so it can move"],"e":"The nervous system, including the brain and spinal cord, sends fast electrical messages to control and coordinate what your body does."},
+  {"t":"particles","q":"According to the booklet, what is the main job of the musculoskeletal system?","c":["To support the body and allow us to move","To transport blood around the body","To remove carbon dioxide from the body","To produce reproductive cells"],"e":"The musculoskeletal system is your muscles and bones working together to hold you up and let you move."},
+  {"t":"particles","q":"The booklet asks you to name two organs in the digestive system. Which pair is correct?","c":["Stomach and intestines","Heart and lungs","Brain and spinal cord","Lungs and trachea"],"e":"The stomach and the intestines are both organs of the digestive system that help break down and absorb food."},
+  {"t":"particles","q":"The booklet asks you to name two organs in the nervous system. Which pair is correct?","c":["Brain and spinal cord","Heart and veins","Stomach and liver","Lungs and windpipe"],"e":"The brain and the spinal cord are the main organs of the nervous system, carrying and processing messages."},
+  {"t":"particles","q":"The booklet asks why a random group of bacteria is NOT a tissue. What is the best reason?","c":["A tissue is made of similar cells working together, but the bacteria are separate single-celled organisms","The bacteria are far too big to form a tissue","Bacteria are not alive, so they cannot form a tissue","Bacteria are made of metal, not cells"],"e":"A tissue needs similar cells working together as one, but each bacterium is its own separate living thing, so a group of them is not a tissue."},
+  {"t":"particles","q":"What does 'unicellular' mean?","c":["Made of just one cell","Made of many cells","Having no cells at all","Made only of plant cells"],"e":"'Uni' means one, so a unicellular organism is made of a single cell, like a bacterium."},
+  {"t":"particles","q":"What does 'multicellular' mean?","c":["Made of many cells","Made of just one cell","Made of no cells","Made only of muscle cells"],"e":"'Multi' means many, so a multicellular organism is made of lots of cells, like a human or a plant."},
+  {"t":"particles","q":"The booklet gives bacteria as an example of which type of organism?","c":["A unicellular organism","A multicellular organism","An organ system","A type of tissue"],"e":"Bacteria are made of a single cell, so they are unicellular organisms."},
+  {"t":"particles","q":"According to the booklet, why do large multicellular organisms need organ systems?","c":["Their bodies are too big and complex for single cells to do every job, so they need specialised structures","Because their cells are stronger and need more nutrients to grow","Because they are cleverer and so need more cells to think","Because every one of their cells must get its own nutrients alone"],"e":"In a big, complex body single cells cannot do everything, so groups of cells specialise into tissues and organ systems to keep every cell supplied."},
+  {"t":"particles","q":"The booklet says cells are the smallest unit that can do all the jobs needed to stay alive. Inside cells are even smaller parts that each have a role. What are these smaller parts called?","c":["Sub-cellular structures (organelles)","Tissues","Organs","Organ systems"],"e":"The tiny parts inside a cell, like the nucleus and mitochondria, are called sub-cellular structures or organelles."},
+  {"t":"particles","q":"According to the booklet, an ANIMAL cell is made of which four sub-cellular structures?","c":["A nucleus, cell membrane, cytoplasm and mitochondria","A nucleus, cell wall, cytoplasm and chloroplasts","A cell wall, chloroplasts, cytoplasm and a permanent vacuole","A cell membrane, chloroplasts, mitochondria and a permanent vacuole"],"e":"The booklet says animal cells are made of a nucleus, cell membrane, cytoplasm and mitochondria."},
+  {"t":"particles","q":"In the booklet's table, which organelle 'contains the genetic material (DNA, genes, chromosomes) that controls the functions of the cell'?","c":["Nucleus","Mitochondria","Cytoplasm","Cell membrane"],"e":"The nucleus is the control centre of the cell and holds the DNA that tells the cell what to do."},
+  {"t":"particles","q":"In the booklet's table, which part is 'a jelly-like substance that fills the cell and where most chemical reactions take place'?","c":["Cytoplasm","Mitochondria","Vacuole","Cell membrane"],"e":"The cytoplasm is the jelly inside the cell where most of the cell's chemical reactions happen."},
+  {"t":"particles","q":"You look at a cell under a microscope and it has a cell wall and chloroplasts. Is it an animal cell or a plant cell?","c":["A plant cell","An animal cell","Neither, it is a bacterium","You cannot tell from this"],"e":"A cell wall and chloroplasts are found only in plant cells, so this must be a plant cell."},
+  {"t":"particles","q":"Which feature would tell you a cell under the microscope is an ANIMAL cell, not a plant cell?","c":["It has no cell wall, no chloroplasts and no permanent vacuole","It has a cell wall but no nucleus","It is green because it is full of chloroplasts","It has a permanent vacuole full of cell sap"],"e":"Animal cells are missing the three plant-only parts (cell wall, chloroplasts and permanent vacuole), so a cell without them is an animal cell."},
+  {"t":"particles","q":"Plant cells have three extra structures that animal cells do not have. What are they?","c":["Cell wall, chloroplasts and a permanent vacuole","Nucleus, cytoplasm and cell membrane","Cell wall, nucleus and mitochondria","Chloroplasts, mitochondria and cell membrane"],"e":"Plant cells have three things animal cells don't: a cell wall, chloroplasts and a permanent vacuole."},
+  {"t":"particles","q":"What is the job of the cell wall in a plant cell?","c":["It supports the cell and gives it structure","It controls what goes in and out of the cell","It is where photosynthesis happens","It releases energy from food"],"e":"The cell wall is like a strong outer jacket that supports the plant cell and gives it its shape."},
+  {"t":"particles","q":"Why do plant cells contain chloroplasts but animal cells do not?","c":["Plants use chloroplasts to make their own food using sunlight, but animals get food by eating","Plants need chloroplasts to move around like animals do","Plants use chloroplasts to release energy from food","Plants need chloroplasts to control what goes in and out of the cell"],"e":"Chloroplasts let a plant make its own food from sunlight, while animals get their food by eating instead."},
+  {"t":"particles","q":"What does the permanent vacuole do in a plant cell?","c":["It fills with cell sap to support the cell and stop the plant wilting","It makes food for the plant using sunlight","It releases energy from food for the cell","It contains the genetic material that controls the cell"],"e":"The vacuole fills up with watery cell sap, which keeps the plant cell firm so the plant doesn't go floppy."},
+  {"t":"particles","q":"True or False: Animal cells contain the same structures as plant cells.","c":["False, plant cells have some extra structures","True, they have exactly the same structures","True, but only plants have a nucleus","False, animal cells have extra structures plants don't have"],"e":"It's false, because plant cells have extra parts (cell wall, chloroplasts and a vacuole) that animal cells don't."},
+  {"t":"particles","q":"True or False: Both animal and plant cells contain a cell membrane.","c":["True","False, only plant cells have a cell membrane","False, only animal cells have a cell membrane","False, the cell wall replaces the membrane in plants"],"e":"True, every animal and plant cell has a cell membrane around the outside of it."},
+  {"t":"particles","q":"Which part of the cell controls everything the cell does and contains the genetic material (DNA)?","c":["The nucleus","The cytoplasm","The cell membrane","The mitochondria"],"e":"The nucleus is the control centre of the cell and holds the DNA, which is the cell's instructions."},
+  {"t":"particles","q":"What is the job of the cell membrane?","c":["It controls what goes into and out of the cell","It supports the cell and gives it structure","It is the site of respiration","It contains the genetic material of the cell"],"e":"The cell membrane is like a gatekeeper, controlling what is allowed in and out of the cell."},
+  {"t":"particles","q":"Which structure is the site of respiration, where energy is released from food?","c":["The mitochondria","The chloroplast","The nucleus","The vacuole"],"e":"Mitochondria are tiny structures where respiration happens to release energy for the cell."},
+  {"t":"particles","q":"A plant cell has parts an animal cell does not. Which TWO parts are found in plant cells but NOT in animal cells?","c":["The cell wall and the permanent vacuole","The nucleus and the cytoplasm","The cell membrane and the mitochondria","The nucleus and the cell membrane"],"e":"A plant cell's cell wall and permanent vacuole are not found in animal cells."},
+  {"t":"particles","q":"In a cell, where would you find the genes?","c":["In the chromosomes","In the cell wall","In the cell membrane","In the mitochondria"],"e":"Genes are carried on the chromosomes, which are found inside the nucleus."},
+  {"t":"particles","q":"What does the word 'organelle' mean?","c":["A tiny structure inside a cell that has its own special job","A whole cell on its own","A group of cells working together","A type of animal made of one cell"],"e":"An organelle is a small part inside a cell, like the nucleus or mitochondria, that does a particular job."},
+  {"t":"particles","q":"Both animal and plant cells share some parts. Which structures are found in BOTH animal and plant cells?","c":["Nucleus, cytoplasm, cell membrane and mitochondria","Nucleus, chloroplasts and cell wall","Cell wall, vacuole and chloroplasts","Chloroplasts, cell membrane and cell wall"],"e":"Animal and plant cells both have a nucleus, cytoplasm, cell membrane and mitochondria."},
+  {"t":"particles","q":"What does the word 'insoluble' mean?","c":["A substance that will not dissolve in a liquid","A substance that dissolves easily in a liquid","A substance that is always a gas","A substance that melts very quickly"],"e":"If something is insoluble it will not dissolve, like sand sitting at the bottom of a glass of water."},
+  {"t":"particles","q":"An algal cell can make its own food by photosynthesis. Which part of the algal cell lets it do this?","c":["The chloroplast","The flagellum","The nucleus","The vacuole"],"e":"Algae have chloroplasts, just like plants, so they can make their own food using sunlight."},
+  {"t":"particles","q":"An algal cell has a long tail-like part called a flagellum. What is it for?","c":["It helps the cell to move","It makes food for the cell","It controls what enters the cell","It stores the cell's genetic material"],"e":"The flagellum is a whip-like tail that the algal cell uses to swim and move around."},
+  {"t":"particles","q":"Which structures does an algal cell share with a plant cell?","c":["Nucleus, cytoplasm, cell membrane, cell wall, vacuole and chloroplast","Only a nucleus and cytoplasm","A flagellum and a light-sensitive spot","Only a cell wall and a chloroplast"],"e":"An algal cell shares lots of parts with a plant cell, including a cell wall, vacuole, chloroplast and nucleus."},
+  {"t":"particles","q":"Robert Hooke wrote a famous book about the tiny things he saw under his microscope. What was it called?","c":["Micrographia","The Origin of Species","Principia","The Cell Theory"],"e":"Hooke drew what he saw down the microscope and published his pictures and notes in a book called Micrographia."},
+  {"t":"particles","q":"True or false: when particles diffuse, they move from a low concentration to a high concentration.","c":["False - they move from high concentration to low concentration","True - they always move from low to high concentration","True - particles only move towards each other","False - particles never move during diffusion"],"e":"During diffusion particles spread out from where there are lots of them (high concentration) to where there are fewer (low concentration)."},
+  {"t":"particles","q":"What is the name of the change of state when a liquid turns into a gas?","c":["Evaporation (or boiling)","Condensation","Melting","Freezing"],"e":"When a liquid turns into a gas it is called evaporation, or boiling when it happens quickly at the liquid's boiling point."},
+  {"t":"particles","q":"What is the job of the cytoplasm inside a cell?","c":["It is the jelly where the cell's chemical reactions happen","It controls the cell and holds the DNA","It is a tough wall that protects the cell","It traps light to make food"],"e":"The cytoplasm is a watery jelly that fills the cell, and it is where most of the cell's chemical reactions take place."},
+  {"t":"particles","q":"What is a specialised cell?","c":["A cell that has changed shape and features to do one particular job","A cell that can do every job in the body equally well","A cell that has died and stopped working","The very first cell an organism is made from"],"e":"Specialised cells have differentiated, meaning they have changed to be really good at one specific job, like carrying oxygen."},
+  {"t":"particles","q":"Why is a red blood cell shaped like a flattened disc that is dented on both sides (biconcave)?","c":["It gives a large surface area to absorb more oxygen","It helps the cell hold onto its nucleus","It makes the cell heavier so it sinks","It lets the cell make its own food"],"e":"The dented disc shape gives red blood cells a big surface area so they can soak up as much oxygen as possible."},
+  {"t":"particles","q":"What is the name of the substance inside red blood cells that oxygen attaches to?","c":["Haemoglobin","Chlorophyll","Insulin","Plasma"],"e":"Red blood cells are packed with haemoglobin, the substance that grabs onto oxygen and carries it around the body."},
+  {"t":"particles","q":"Why does a red blood cell have no nucleus?","c":["So there is more room inside to carry haemoglobin and oxygen","So it can divide and make new cells faster","So it can float on top of the blood","So it can change into any other type of cell"],"e":"Losing the nucleus frees up space, letting the red blood cell pack in more haemoglobin to carry more oxygen."},
+  {"t":"particles","q":"True or false: in a gas, the particles move in random directions at random speeds.","c":["True","False - gas particles all move the same way at the same speed","False - gas particles stay still and only vibrate","False - gas particles move in neat straight rows"],"e":"In a gas the particles zoom around freely, bumping into things and moving in all directions at different speeds."},
+  {"t":"particles","q":"What is the job of the tiny hair-like cilia on a ciliated cell?","c":["To sweep dust, bacteria and mucus out of the airways","To swim towards an egg cell","To absorb water from the soil","To trap sunlight for photosynthesis"],"e":"Ciliated cells line your airways and their cilia wave to brush dust and germs up and out, helping keep your lungs clean."},
+  {"t":"particles","q":"Why are smokers more likely to get coughs and chest infections?","c":["Smoke damages the cilia, so dust and bacteria are not swept out of the airways","Smoke makes the cilia grow longer and trap too much air","Smoke turns the cilia into red blood cells","Smoke makes the airways absorb more oxygen"],"e":"Smoking harms the cilia that normally clean the airways, so dirt and germs build up and cause more coughs and infections."},
+  {"t":"particles","q":"A sperm cell has a tail. What is the tail for?","c":["To help the sperm cell swim to the egg","To absorb nutrients from the body","To sweep away dust and bacteria","To carry oxygen around the body"],"e":"The long tail of a sperm cell lets it swim through to reach and fertilise an egg cell."},
+  {"t":"particles","q":"Why does a sperm cell contain many mitochondria?","c":["To release lots of energy so it can swim","To store food for the egg","To trap sunlight for photosynthesis","To carry extra oxygen"],"e":"Mitochondria release energy through respiration, and a sperm cell needs plenty of energy to swim all the way to the egg."},
+  {"t":"particles","q":"A normal body cell has a full set of genetic information. How much does a sperm cell carry?","c":["Half the amount of genetic material","Double the amount of genetic material","The same full amount as a body cell","No genetic material at all"],"e":"A sperm cell carries only half the genetic material, so when it joins with the egg's half the new cell has a full set again."},
+  {"t":"particles","q":"What is the job of a nerve cell?","c":["To carry electrical impulses that control and coordinate the body","To carry oxygen around the body","To absorb water from the soil","To make food using sunlight"],"e":"Nerve cells pass tiny electrical messages quickly around the body so different parts can work together."},
+  {"t":"particles","q":"Nerve cells have long branches. Why is this shape helpful?","c":["So they can connect to many other nerve cells and carry messages over long distances","So they can swim to an egg","So they can soak up more oxygen","So they can store more food"],"e":"The long branches let nerve cells reach lots of other cells and pass electrical messages across long distances in the body."},
+  {"t":"particles","q":"Where in a plant are palisade cells found, and what is their main job?","c":["Near the top of the leaf, to carry out photosynthesis","In the roots, to absorb water from the soil","In the stem, to carry water upwards","In the flower, to make seeds"],"e":"Palisade cells sit near the top surface of the leaf where they catch the most light to make food by photosynthesis."},
+  {"t":"particles","q":"Why do palisade cells contain many chloroplasts?","c":["To absorb as much light as possible for photosynthesis","To carry oxygen around the plant","To absorb water from the soil","To help the cell swim"],"e":"Chloroplasts trap light energy, so having lots of them lets palisade cells catch plenty of light to make food."},
+  {"t":"particles","q":"Where are root hair cells found, and what is their job?","c":["In the roots, to absorb water and nutrients from the soil","In the leaves, to make food using light","In the blood, to carry oxygen","In the airways, to sweep out dust"],"e":"Root hair cells are in a plant's roots and take in the water and nutrients the plant needs from the soil."},
+  {"t":"particles","q":"Why do root hair cells have a long hair-like shape?","c":["It gives a large surface area to absorb more water and nutrients","It helps them trap more sunlight","It helps them swim through the soil","It helps them carry more oxygen"],"e":"The long thin shape gives a big surface area, so the root hair cell can soak up as much water and nutrients as possible."},
+  {"t":"particles","q":"Why do root hair cells NOT carry out photosynthesis?","c":["They have no chloroplasts because they are underground and get no light","They are too busy carrying oxygen instead","They have too many chloroplasts to work properly","They only work at night-time"],"e":"Root hair cells are in the dark soil and have no chloroplasts, so they cannot trap light to do photosynthesis."},
+  {"t":"particles","q":"In which part of the body would you find ciliated cells?","c":["The lungs and airways","The stomach","The roots of plants","The brain"],"e":"Ciliated cells line the airways to your lungs, where their tiny hairs keep the tubes clean."},
+  {"t":"particles","q":"What is the function of ciliated cells in the airways?","c":["To sweep dust and bacteria away in mucus","To carry oxygen around the body","To fight germs by eating them","To make the food we breathe in"],"e":"The tiny hairs (cilia) wave to push mucus with trapped dust and bacteria up and out of your airways."},
+  {"t":"particles","q":"Which cell carries the genetic information from the father to his offspring?","c":["The sperm cell","The red blood cell","The ciliated cell","The root hair cell"],"e":"The sperm cell carries the father's genetic information (DNA) to join with the egg."},
+  {"t":"particles","q":"Are bacteria made of many cells or just one cell?","c":["Just one cell (they are single-celled / unicellular)","Many cells joined together","Exactly two cells","They are not made of cells at all"],"e":"Bacteria are unicellular, which means each whole bacterium is made of just one tiny cell."},
+  {"t":"particles","q":"How does the size of a bacterial cell compare with an animal or plant cell?","c":["Bacterial cells are much smaller","Bacterial cells are much bigger","They are exactly the same size","Bacterial cells are bigger than plant cells but smaller than animal cells"],"e":"Bacteria are much smaller than animal and plant cells, which is why you need a powerful microscope to see them."},
+  {"t":"particles","q":"What does the flagellum (the long tail) on a bacterium do?","c":["It propels the bacterium so it can move","It helps the bacterium stick to surfaces","It protects the bacterium from harm","It controls everything the cell does"],"e":"A flagellum is a tail-like part that whips around to push the bacterium along so it can move."},
+  {"t":"particles","q":"What is the job of the slime capsule around a bacterial cell?","c":["It protects the cell and helps it stick to surfaces","It helps the cell move quickly","It controls the functions of the cell","It carries out photosynthesis"],"e":"The slime capsule is an outer layer that shields the bacterium and helps it cling to surfaces."},
+  {"t":"particles","q":"What are plasmids in a bacterial cell?","c":["Small rings of extra DNA, which can carry genes for antibiotic resistance","Tiny hairs that help bacteria stick to things","The jelly where chemical reactions happen","A tough outer wall for support"],"e":"Plasmids are small circles of extra DNA, and they can carry genes that make bacteria resist antibiotics."},
+  {"t":"particles","q":"Where is the genetic material (DNA) found in a bacterial cell?","c":["Free-floating in the cytoplasm (not inside a nucleus)","Inside a nucleus, like in animal and plant cells","Inside the chloroplasts","Stuck to the outside of the cell wall"],"e":"Bacteria have no nucleus, so their DNA floats freely in the cytoplasm and still controls the cell."},
+  {"t":"particles","q":"Why can't we see the structures inside bacterial cells with a light microscope?","c":["The structures are too small for a light microscope to show","Bacteria are too big to fit under the microscope","Bacteria are completely see-through so nothing shows up","The microscope makes things look smaller, not bigger"],"e":"Bacterial cells and their parts are so tiny that an ordinary light microscope cannot show the fine details inside them."},
+  {"t":"particles","q":"Which of these does an animal cell have that a plant cell does NOT have?","c":["Neither — both animal and plant cells have a cell membrane, nucleus and mitochondria","A cell wall","Chloroplasts","A nucleus that only animal cells have"],"e":"Animal and plant cells share a membrane, nucleus and mitochondria; it's the plant cell that has the extras (cell wall and chloroplasts)."},
+  {"t":"particles","q":"According to the booklet's table, which type of cell has chloroplasts?","c":["Only the plant cell","Only the animal cell","Both animal and plant cells","All three: bacteria, animal and plant cells"],"e":"Only plant cells have chloroplasts, because plants need them to make their own food by photosynthesis."},
+  {"t":"particles","q":"Which cells have a cell wall, according to the booklet's table?","c":["Plant cells and bacterial cells","Only plant cells","Only animal cells","All three: animal, plant and bacterial cells"],"e":"Plant cells and bacterial cells both have a cell wall for support, but animal cells do not."},
+  {"t":"particles","q":"Which type of cell has plasmids?","c":["Only bacterial cells","Only plant cells","Both animal and plant cells","All three types of cell"],"e":"Plasmids (small rings of extra DNA) are only found in bacterial cells."},
+  {"t":"particles","q":"The booklet says Lactobacillus is a useful bacterium. What does it do?","c":["Turns milk into yoghurt and cheese and helps your digestion","Takes nitrogen from the air to help plants grow","Is used to make antibiotics","Causes a disease in humans"],"e":"Lactobacillus lives in yoghurt and your gut, turning milk into yoghurt and cheese and keeping digestion healthy."},
+  {"t":"particles","q":"The booklet says Rhizobium lives in the roots of some plants. What helpful thing does it do?","c":["Takes nitrogen from the air to help plants grow better","Turns milk into yoghurt and cheese","Is used to make antibiotics","Causes diseases in beans and peas"],"e":"Rhizobium lives in plant roots and takes nitrogen from the air, helping plants like beans and peas grow better."},
+  {"t":"particles","q":"The booklet says some bacteria, like Streptomyces, are useful to humans. How?","c":["They are used to make antibiotics that fight harmful bacteria","They turn milk into cheese and yoghurt","They take nitrogen from the air for plants","They carry oxygen around the body"],"e":"Streptomyces lives in soil and is used to make antibiotics, like streptomycin, that fight harmful bacteria."},
+  {"t":"particles","q":"Cells use diffusion to take in useful substances. Which of these does a cell take IN?","c":["Oxygen and glucose","Carbon dioxide and waste","Only carbon dioxide","Nothing — cells only let things out"],"e":"Cells take in oxygen and glucose (and water) so they can release energy by respiration."},
+  {"t":"particles","q":"A substance is at a higher concentration OUTSIDE a cell than inside. Which way will it diffuse?","c":["Into the cell","Out of the cell","It will not move at all","It moves out, then comes straight back in"],"e":"Substances diffuse from high to low concentration, so it moves from outside (high) into the cell (low)."},
+  {"t":"particles","q":"How does temperature affect the rate of diffusion?","c":["The higher the temperature, the faster the rate of diffusion","The higher the temperature, the slower the rate of diffusion","Temperature has no effect on diffusion","Diffusion only happens when it is freezing cold"],"e":"Warmer particles move faster, so a higher temperature makes diffusion happen more quickly."},
+  {"t":"particles","q":"How does the concentration gradient (the difference in concentration) affect diffusion?","c":["The bigger the difference in concentration, the faster the diffusion","The bigger the difference in concentration, the slower the diffusion","The difference in concentration makes no difference","Diffusion is fastest when the concentrations are equal"],"e":"A bigger difference between the two sides gives a steeper gradient, so particles spread out faster."},
+  {"t":"particles","q":"How does surface area affect the rate of diffusion?","c":["The larger the surface area, the faster the rate of diffusion","The larger the surface area, the slower the rate of diffusion","Surface area has no effect on diffusion","Diffusion is fastest when the surface area is tiny"],"e":"A larger surface area gives particles more room to move through, so diffusion happens faster."},
+  {"t":"particles","q":"The booklet asks you to name substances that diffuse INTO cells. Which of these is a substance that diffuses into a cell?","c":["Oxygen","Carbon dioxide","Bone","Sweat"],"e":"Cells need oxygen for respiration, so oxygen diffuses into the cell (along with things like water and glucose)."},
+  {"t":"particles","q":"Which waste product diffuses OUT of a cell?","c":["Carbon dioxide","Oxygen","Glucose","Water that the cell needs"],"e":"Respiration makes carbon dioxide as a waste gas, so it diffuses out of the cell to be removed from the body."},
+  {"t":"particles","q":"What do cells use oxygen and glucose for?","c":["Respiration, to release energy","Photosynthesis, to make light","Growing new bones","Making the cell wall stronger"],"e":"Cells use oxygen and glucose in respiration to release the energy they need to stay alive and do their jobs."},
+  {"t":"particles","q":"Why do cells need to get rid of carbon dioxide?","c":["It is a waste gas that would be harmful if it built up","Cells need it to make energy","It helps the cell grow bigger","It is the cell's food"],"e":"Carbon dioxide is a waste product of respiration, and too much of it would poison the cell, so it must be removed."},
+  {"t":"particles","q":"The thin outer layer of a cell that controls what goes into and out of the cell is the...?","c":["Cell membrane","Cell wall","Nucleus","Cytoplasm"],"e":"The cell membrane is the thin skin around the outside of the cell that controls which substances can pass in and out."},
+  {"t":"particles","q":"Oxygen diffuses INTO a cell. Why does it move that way?","c":["There is a higher concentration of oxygen outside the cell than inside","There is a higher concentration of oxygen inside the cell than outside","Oxygen is heavier than the cell","The cell pulls the oxygen in using its nucleus"],"e":"Particles diffuse from high to low concentration, so because there is more oxygen outside the cell, it moves inwards."},
+  {"t":"particles","q":"The booklet shows a specialised cell with a long, thin part sticking out to soak up water and minerals from the soil. What cell is it?","c":["A root hair cell","A red blood cell","A nerve cell","A muscle cell"],"e":"A root hair cell has a long 'hair' that gives it a big surface to absorb water and minerals from the soil."},
+  {"t":"particles","q":"In a respiring cell, which way do the gases move?","c":["Oxygen moves IN and carbon dioxide moves OUT","Oxygen moves OUT and carbon dioxide moves IN","Both oxygen and carbon dioxide move IN","Both oxygen and carbon dioxide move OUT"],"e":"A respiring cell takes in oxygen to release energy and lets out carbon dioxide as its waste gas."},
+  {"t":"particles","q":"What is the name of the process by which gases like oxygen and carbon dioxide move into and out of a cell?","c":["Diffusion","Respiration","Photosynthesis","Digestion"],"e":"Diffusion is the process where gas particles spread in and out of the cell, moving from high to low concentration."}
 ];
 
 /* Mong Mongy the dog, drawn once and reused. Parts use classes so several copies can coexist. */
@@ -780,7 +997,7 @@ function buildPool(topicKey) {
 }
 function startRound(topicKey, timed) {
   ensureAudio();
-  lastTopic = topicKey; lastTimed = !!timed;
+  lastTopic = topicKey; lastTimed = !!timed; lastWasArcade = false;
   let pool = buildPool(topicKey);
   round = { queue: [], pos: 0, correct: 0, streak: 0, bestStreak: 0, hearts: 3, xp: 0,
             answered: 0, timed: !!timed, mode: timed ? "mc" : (state.mode || "mc"),
@@ -1046,7 +1263,8 @@ function finishRound() {
 /* =================== NAV + FX =================== */
 function showScreen(name) {
   if (name !== "quiz") stopTimer();
-  ["home", "quiz", "results"].forEach(s => document.getElementById(s).classList.toggle("hidden", s !== name));
+  if (name !== "arcade" && arcade.running) { arcade.running = false; cancelAnimationFrame(arcade.raf); }
+  ["home", "quiz", "results", "arcade"].forEach(s => document.getElementById(s).classList.toggle("hidden", s !== name));
   window.scrollTo(0, 0);
 }
 function goHome() { stopTimer(); renderHome(); }
@@ -1073,11 +1291,159 @@ function confettiBurst() {
   }
 }
 
+/* =================== ATOM BLASTER (arcade) =================== */
+let arcade = { running: false };
+let lastWasArcade = false;
+const ARC_COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ec4899'];
+const ARC_POSX = ['14%', '38%', '62%', '86%'];
+const ARC_LETTERS = ['A', 'B', 'C', 'D'];
+
+function startArcade() {
+  ensureAudio();
+  if (!sfx.laser) sfx.laser = () => { blip(900, 0.07, 'square', 0, 0.16); blip(500, 0.09, 'sawtooth', 0.04, 0.12); };
+  lastWasArcade = true;
+  round = { mode: 'arcade', queue: [], pos: 0, correct: 0, streak: 0, bestStreak: 0, hearts: 3, xp: 0,
+            answered: 0, timed: false, dead: false, startLevel: levelInfo().level, locked: false, _lastSec: 99 };
+  arcade.pool = buildPool(null);
+  shuffle(arcade.pool); arcade.pool.sort((a, b) => boxOf(a) - boxOf(b));
+  arcade.ptr = 0; arcade.comeback = []; arcade.answeredCount = 0;
+  arcade.shipCol = 1; arcade.running = true; arcade.answered = true; arcade.lastTs = 0;
+  showScreen('arcade');
+  const field = document.getElementById('arc-field');
+  arcade.maxY = Math.max(120, field.clientHeight - 56);
+  arcade.speed = arcade.maxY / 6; arcade.speedMin = arcade.maxY / 9; arcade.speedMax = arcade.maxY / 2.6;
+  arcadeHud();
+  arcadeSpawn();
+  arcade.raf = requestAnimationFrame(arcadeLoop);
+}
+
+function arcadeNext() {
+  const d = arcade.comeback.findIndex(c => c.due <= arcade.answeredCount);
+  if (d >= 0) return arcade.comeback.splice(d, 1)[0].idx;
+  if (arcade.ptr >= arcade.pool.length) { shuffle(arcade.pool); arcade.ptr = 0; }
+  return arcade.pool[arcade.ptr++];
+}
+
+function arcadeSpawn() {
+  const i = arcadeNext();
+  arcade.qIndex = i;
+  const opts = QUESTIONS[i].c.map((t, idx) => ({ text: t, correct: idx === 0 }));
+  shuffle(opts);
+  arcade.opts = opts; arcade.correctCol = opts.findIndex(o => o.correct);
+  arcade.podY = 0; arcade.answered = false;
+  document.getElementById('arc-explain').classList.add('hidden');
+  renderArcadeWave();
+}
+
+function renderArcadeWave() {
+  document.getElementById('arc-q').textContent = QUESTIONS[arcade.qIndex].q;
+  const ansBox = document.getElementById('arc-ans'); ansBox.innerHTML = '';
+  const field = document.getElementById('arc-field');
+  field.querySelectorAll('.pod, .arc-laser').forEach(e => e.remove());
+  arcade.pods = [];
+  arcade.opts.forEach((o, col) => {
+    const a = document.createElement('div'); a.className = 'a'; a.style.borderColor = ARC_COLORS[col];
+    a.innerHTML = '<span class="badge" style="background:' + ARC_COLORS[col] + '">' + ARC_LETTERS[col] + '</span><span>' + o.text + '</span>';
+    a.onclick = () => arcadeFire(col);
+    ansBox.appendChild(a);
+    const p = document.createElement('div'); p.className = 'pod';
+    p.style.background = ARC_COLORS[col]; p.style.left = ARC_POSX[col]; p.style.top = '0px';
+    p.innerHTML = '<span class="inv">👾</span>' + ARC_LETTERS[col];
+    p.onclick = () => arcadeFire(col);
+    field.appendChild(p); arcade.pods.push(p);
+  });
+  positionShip();
+}
+
+function positionShip() { document.getElementById('arc-ship').style.left = ARC_POSX[arcade.shipCol]; }
+
+function arcadeLoop(ts) {
+  if (!arcade.running) return;
+  if (!arcade.lastTs) arcade.lastTs = ts;
+  const dt = Math.min(60, ts - arcade.lastTs); arcade.lastTs = ts;
+  if (!arcade.answered) {
+    arcade.podY += arcade.speed * dt / 1000;
+    for (const p of arcade.pods) p.style.top = arcade.podY + 'px';
+    if (arcade.podY >= arcade.maxY) arcadeTimeout();
+  }
+  arcade.raf = requestAnimationFrame(arcadeLoop);
+}
+
+function arcadeBlast(col, correct) {
+  arcade.shipCol = col; positionShip();
+  const field = document.getElementById('arc-field');
+  const laser = document.createElement('div'); laser.className = 'arc-laser';
+  laser.style.left = ARC_POSX[col]; laser.style.height = Math.max(20, field.clientHeight - 54) + 'px';
+  field.appendChild(laser); setTimeout(() => laser.remove(), 220);
+  sfx.laser();
+  if (arcade.pods[col]) arcade.pods[col].classList.add('hit');
+  if (!correct && arcade.pods[arcade.correctCol]) arcade.pods[arcade.correctCol].classList.add('cflash');
+}
+
+function arcadeFire(col) {
+  if (!arcade.running || arcade.answered) return;
+  arcade.answered = true; arcade.answeredCount++;
+  const i = arcade.qIndex;
+  const correct = col === arcade.correctCol;
+  arcadeBlast(col, correct);
+  if (correct) {
+    commitScore(i, true, false);
+    setMongy('mongy-arcade', round.streak >= 3 ? 'excited' : 'happy');
+    arcadeHud();
+    arcade.speed = Math.min(arcade.speedMax, arcade.speed * 1.06);
+    setTimeout(() => { if (arcade.running) arcadeSpawn(); }, 620);
+  } else {
+    commitScore(i, false, true);
+    setMongy('mongy-arcade', 'sad');
+    arcade.comeback.push({ idx: i, due: arcade.answeredCount + 3 });
+    arcade.speed = Math.max(arcade.speedMin, arcade.speed * 0.9);
+    arcadeExplain(i); arcadeHud();
+    if (round.dead) { setTimeout(arcadeEnd, 1500); return; }
+    setTimeout(() => { if (arcade.running) arcadeSpawn(); }, 2300);
+  }
+}
+
+function arcadeTimeout() {
+  if (arcade.answered) return;
+  arcade.answered = true; arcade.answeredCount++;
+  const i = arcade.qIndex;
+  if (arcade.pods[arcade.correctCol]) arcade.pods[arcade.correctCol].classList.add('cflash');
+  commitScore(i, false, false);
+  setMongy('mongy-arcade', 'sad');
+  arcade.comeback.push({ idx: i, due: arcade.answeredCount + 3 });
+  arcade.speed = Math.max(arcade.speedMin, arcade.speed * 0.85);
+  arcadeExplain(i); arcadeHud();
+  setTimeout(() => { if (arcade.running) arcadeSpawn(); }, 2300);
+}
+
+function arcadeExplain(i) {
+  const el = document.getElementById('arc-explain');
+  el.innerHTML = '<b>✓ ' + QUESTIONS[i].c[0] + '</b><br>' + QUESTIONS[i].e;
+  el.classList.remove('hidden');
+}
+
+function arcadeHud() {
+  document.getElementById('arc-hearts').textContent = '❤️'.repeat(round.hearts) + '🤍'.repeat(3 - round.hearts);
+  document.getElementById('arc-streak').textContent = '🔥' + round.streak;
+  document.getElementById('arc-score').textContent = round.correct;
+}
+
+function arcadeEnd() { arcade.running = false; cancelAnimationFrame(arcade.raf); finishRound(); }
+function arcadeQuit() { arcade.running = false; cancelAnimationFrame(arcade.raf); goHome(); }
+function replay() { if (lastWasArcade) startArcade(); else startRound(lastTopic, lastTimed); }
+
 /* =================== GO =================== */
 muted = !!state.muted;
 injectMongy();
 updateMuteBtn();
 document.getElementById("q-input").addEventListener("keydown", e => { if (e.key === "Enter") checkTyped(); });
+document.addEventListener("keydown", e => {
+  if (!arcade.running) return;
+  if (e.key === "ArrowLeft") { arcade.shipCol = Math.max(0, arcade.shipCol - 1); positionShip(); }
+  else if (e.key === "ArrowRight") { arcade.shipCol = Math.min(3, arcade.shipCol + 1); positionShip(); }
+  else if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); arcadeFire(arcade.shipCol); }
+  else if (/^[a-dA-D]$/.test(e.key)) { arcadeFire("abcd".indexOf(e.key.toLowerCase())); }
+});
 ["pointerdown","touchend","click"].forEach(ev => document.addEventListener(ev, ensureAudio));
 renderHome();
 </script>
