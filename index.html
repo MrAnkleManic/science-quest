@@ -111,6 +111,8 @@
   .arc-field { position: relative; flex: 1 1 auto; min-height: 180px; margin: 10px 0 2px; overflow: hidden; }
   .pod { position: absolute; top: 0; width: 52px; height: 52px; border-radius: 14px; color: #fff; font-weight: 900; font-size: 21px; display: grid; place-items: center; transform: translateX(-50%); box-shadow: 0 6px 14px rgba(0,0,0,.4); cursor: pointer; }
   .pod .inv { position: absolute; top: -15px; font-size: 15px; }
+  .pod.rdy { animation: podready .8s ease-in-out infinite; }
+  @keyframes podready { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(5px); } }
   .pod.hit { animation: podpop .35s ease forwards; }
   @keyframes podpop { to { transform: translateX(-50%) scale(1.9); opacity: 0; } }
   .pod.cflash { animation: cflash .45s ease 3; }
@@ -243,7 +245,12 @@
 
     <button class="btn" style="margin-bottom:12px" onclick="startRound(null,false)">▶︎  Start mixed round</button>
     <button class="btn time" style="margin-bottom:12px" onclick="startRound(null,true)">⏱  Beat the clock — 60s</button>
-    <button class="btn arcade" style="margin-bottom:20px" onclick="startArcade()">🚀  Atom Blaster</button>
+    <button class="btn arcade" style="margin-bottom:8px" onclick="startArcade()">🚀  Atom Blaster</button>
+    <div class="modepick" id="arcspeed" style="margin-bottom:20px">
+      <button class="mode" data-sp="relaxed" onclick="setArcadeSpeed('relaxed')">🐢 Relaxed</button>
+      <button class="mode" data-sp="steady" onclick="setArcadeSpeed('steady')">😀 Steady</button>
+      <button class="mode" data-sp="speedy" onclick="setArcadeSpeed('speedy')">🚀 Speedy</button>
+    </div>
 
     <div class="section-title">Practise a topic</div>
     <div id="topic-list"></div>
@@ -980,13 +987,17 @@ function renderHome() {
       '<div class="go">›</div>';
     list.appendChild(row);
   }
-  updateModeButtons();
+  updateModeButtons(); updateArcadeSpeedButtons();
   setMongy("mongy-home", "happy", pick(LINES.greet));
   showScreen("home");
 }
 function setMode(m) { ensureAudio(); state.mode = m; save(); updateModeButtons(); }
 function updateModeButtons() {
   document.querySelectorAll("#modepick .mode").forEach(b => b.classList.toggle("active", b.dataset.mode === (state.mode || "mc")));
+}
+function setArcadeSpeed(s) { state.arcadeSpeed = s; save(); updateArcadeSpeedButtons(); }
+function updateArcadeSpeedButtons() {
+  document.querySelectorAll("#arcspeed .mode").forEach(b => b.classList.toggle("active", b.dataset.sp === (state.arcadeSpeed || "relaxed")));
 }
 
 /* =================== ROUND =================== */
@@ -1270,7 +1281,7 @@ function showScreen(name) {
 function goHome() { stopTimer(); renderHome(); }
 function resetProgress() {
   if (confirm("Reset all XP and progress for a fresh start?")) {
-    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted, mode: state.mode }; save(); renderHome();
+    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted, mode: state.mode, arcadeSpeed: state.arcadeSpeed }; save(); renderHome();
   }
 }
 function floatXP(txt) {
@@ -1297,6 +1308,11 @@ let lastWasArcade = false;
 const ARC_COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#ec4899'];
 const ARC_POSX = ['14%', '38%', '62%', '86%'];
 const ARC_LETTERS = ['A', 'B', 'C', 'D'];
+const ARC_SPEEDS = {
+  relaxed: { baseT: 15, capT: 11,  ramp: 1.00, grace: 2600 },
+  steady:  { baseT: 10, capT: 6,   ramp: 1.03, grace: 1900 },
+  speedy:  { baseT: 6.5, capT: 3.4, ramp: 1.05, grace: 1200 },
+};
 
 function startArcade() {
   ensureAudio();
@@ -1311,7 +1327,9 @@ function startArcade() {
   showScreen('arcade');
   const field = document.getElementById('arc-field');
   arcade.maxY = Math.max(120, field.clientHeight - 56);
-  arcade.speed = arcade.maxY / 6; arcade.speedMin = arcade.maxY / 9; arcade.speedMax = arcade.maxY / 2.6;
+  const sp = ARC_SPEEDS[state.arcadeSpeed] || ARC_SPEEDS.relaxed;
+  arcade.speed = arcade.maxY / sp.baseT; arcade.speedMax = arcade.maxY / sp.capT;
+  arcade.speedMin = arcade.maxY / (sp.baseT + 5); arcade.ramp = sp.ramp; arcade.grace = sp.grace;
   arcadeHud();
   arcadeSpawn();
   arcade.raf = requestAnimationFrame(arcadeLoop);
@@ -1330,7 +1348,7 @@ function arcadeSpawn() {
   const opts = QUESTIONS[i].c.map((t, idx) => ({ text: t, correct: idx === 0 }));
   shuffle(opts);
   arcade.opts = opts; arcade.correctCol = opts.findIndex(o => o.correct);
-  arcade.podY = 0; arcade.answered = false;
+  arcade.podY = 0; arcade.graceLeft = arcade.grace; arcade.descending = false; arcade.answered = false;
   document.getElementById('arc-explain').classList.add('hidden');
   renderArcadeWave();
 }
@@ -1346,7 +1364,7 @@ function renderArcadeWave() {
     a.innerHTML = '<span class="badge" style="background:' + ARC_COLORS[col] + '">' + ARC_LETTERS[col] + '</span><span>' + o.text + '</span>';
     a.onclick = () => arcadeFire(col);
     ansBox.appendChild(a);
-    const p = document.createElement('div'); p.className = 'pod';
+    const p = document.createElement('div'); p.className = 'pod rdy';
     p.style.background = ARC_COLORS[col]; p.style.left = ARC_POSX[col]; p.style.top = '0px';
     p.innerHTML = '<span class="inv">👾</span>' + ARC_LETTERS[col];
     p.onclick = () => arcadeFire(col);
@@ -1362,9 +1380,14 @@ function arcadeLoop(ts) {
   if (!arcade.lastTs) arcade.lastTs = ts;
   const dt = Math.min(60, ts - arcade.lastTs); arcade.lastTs = ts;
   if (!arcade.answered) {
-    arcade.podY += arcade.speed * dt / 1000;
-    for (const p of arcade.pods) p.style.top = arcade.podY + 'px';
-    if (arcade.podY >= arcade.maxY) arcadeTimeout();
+    if (arcade.graceLeft > 0) {
+      arcade.graceLeft -= dt;
+    } else {
+      if (!arcade.descending) { arcade.descending = true; for (const p of arcade.pods) p.classList.remove('rdy'); }
+      arcade.podY += arcade.speed * dt / 1000;
+      for (const p of arcade.pods) p.style.top = arcade.podY + 'px';
+      if (arcade.podY >= arcade.maxY) arcadeTimeout();
+    }
   }
   arcade.raf = requestAnimationFrame(arcadeLoop);
 }
@@ -1390,7 +1413,7 @@ function arcadeFire(col) {
     commitScore(i, true, false);
     setMongy('mongy-arcade', round.streak >= 3 ? 'excited' : 'happy');
     arcadeHud();
-    arcade.speed = Math.min(arcade.speedMax, arcade.speed * 1.06);
+    arcade.speed = Math.min(arcade.speedMax, arcade.speed * arcade.ramp);
     setTimeout(() => { if (arcade.running) arcadeSpawn(); }, 620);
   } else {
     commitScore(i, false, true);
