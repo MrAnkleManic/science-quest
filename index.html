@@ -80,6 +80,8 @@
   .modepick .mode { flex: 1; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
     color: #d3cdf3; font-weight: 800; font-size: 12.5px; line-height: 1.15; padding: 10px 4px; border-radius: 13px; cursor: pointer; transition: all .15s; }
   .modepick .mode.active { background: #fff; color: var(--brand); border-color: #fff; }
+  .arctopic { width: 100%; margin-bottom: 8px; padding: 11px 12px; border-radius: 13px; background: #2a1d5e;
+    border: 1px solid rgba(255,255,255,.22); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; text-align-last: center; }
   #q-input { width: 100%; border: 2px solid var(--line); border-radius: 15px; padding: 15px 16px;
     font-size: 17px; font-weight: 600; color: var(--ink); outline: none; }
   #q-input:focus { border-color: var(--brand2); }
@@ -249,6 +251,7 @@
     <button class="btn" style="margin-bottom:12px" onclick="startRound(null,false)">▶︎  Start mixed round</button>
     <button class="btn time" style="margin-bottom:12px" onclick="startRound(null,true)">⏱  Beat the clock — 60s</button>
     <button class="btn arcade" style="margin-bottom:8px" onclick="startArcade()">🚀  Atom Blaster</button>
+    <select id="arctopic" class="arctopic" onchange="setArcadeTopic(this.value)"></select>
     <div class="modepick" id="arcspeed" style="margin-bottom:20px">
       <button class="mode" data-sp="relaxed" onclick="setArcadeSpeed('relaxed')">🐢 Relaxed</button>
       <button class="mode" data-sp="steady" onclick="setArcadeSpeed('steady')">😀 Steady</button>
@@ -319,7 +322,7 @@
   <div id="arcade" class="hidden">
     <div class="arc-head">
       <button class="x" onclick="arcadeQuit()">✕</button>
-      <span class="lbl">🚀 Atom Blaster</span>
+      <span class="lbl" id="arc-title">🚀 Atom Blaster</span>
       <span class="st sp" id="arc-streak">🔥0</span>
       <span class="st" id="arc-hearts">❤️❤️❤️</span>
       <span class="st" id="arc-score">0</span>
@@ -1229,7 +1232,7 @@ function renderHome() {
       '<div class="go">›</div>';
     list.appendChild(row);
   }
-  updateModeButtons(); updateArcadeSpeedButtons();
+  updateModeButtons(); updateArcadeSpeedButtons(); populateArcTopic();
   setMongy("mongy-home", "happy", pick(LINES.greet));
   showScreen("home");
 }
@@ -1238,6 +1241,14 @@ function updateModeButtons() {
   document.querySelectorAll("#modepick .mode").forEach(b => b.classList.toggle("active", b.dataset.mode === (state.mode || "mc")));
 }
 function setArcadeSpeed(s) { state.arcadeSpeed = s; save(); updateArcadeSpeedButtons(); }
+function setArcadeTopic(v) { state.arcadeTopic = v; save(); }
+function populateArcTopic() {
+  const sel = document.getElementById("arctopic");
+  let html = '<option value="">🎲  All topics (mixed)</option>';
+  for (const k in TOPICS) html += '<option value="' + k + '">' + TOPICS[k].icon + '  ' + TOPICS[k].name + '</option>';
+  sel.innerHTML = html;
+  sel.value = state.arcadeTopic || "";
+}
 function updateArcadeSpeedButtons() {
   document.querySelectorAll("#arcspeed .mode").forEach(b => b.classList.toggle("active", b.dataset.sp === (state.arcadeSpeed || "relaxed")));
 }
@@ -1523,7 +1534,7 @@ function showScreen(name) {
 function goHome() { stopTimer(); renderHome(); }
 function resetProgress() {
   if (confirm("Reset all XP and progress for a fresh start?")) {
-    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted, mode: state.mode, arcadeSpeed: state.arcadeSpeed }; save(); renderHome();
+    state = { xp: 0, bestStreak: 0, progress: {}, muted: muted, mode: state.mode, arcadeSpeed: state.arcadeSpeed, arcadeTopic: state.arcadeTopic }; save(); renderHome();
   }
 }
 function floatXP(txt) {
@@ -1562,8 +1573,11 @@ function startArcade() {
   lastWasArcade = true;
   round = { mode: 'arcade', queue: [], pos: 0, correct: 0, streak: 0, bestStreak: 0, hearts: 3, xp: 0,
             answered: 0, timed: false, dead: false, startLevel: levelInfo().level, locked: false, _lastSec: 99 };
-  arcade.pool = buildPool(null);
+  const arcTopic = state.arcadeTopic || null;
+  arcade.pool = buildPool(arcTopic);
+  if (!arcade.pool.length) arcade.pool = buildPool(null);
   shuffle(arcade.pool); arcade.pool.sort((a, b) => boxOf(a) - boxOf(b));
+  document.getElementById('arc-title').textContent = '🚀 Atom Blaster' + (arcTopic ? ' · ' + TOPICS[arcTopic].name : '');
   arcade.ptr = 0; arcade.comeback = []; arcade.answeredCount = 0;
   arcade.shipCol = 1; arcade.running = true; arcade.answered = true; arcade.lastTs = 0;
   showScreen('arcade');
